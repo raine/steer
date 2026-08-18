@@ -1,5 +1,6 @@
 export type EndpointValidation =
-  { valid: true; url: string } | { valid: false; message: string };
+  | { valid: true; url: string }
+  | { valid: false; message: string };
 
 export function validateAndJoinEndpoint(
   baseUrl: string,
