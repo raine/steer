@@ -1,46 +1,104 @@
 # Inline Writing Assistant
 
 Inline Writing Assistant is an Obsidian plugin for explicit, context-aware
-writing operations on selected text.
+writing operations on selected text and named blanks. Every document change
+requires a preview choice or acceptance.
 
 ## Development proxy setup
 
 The development defaults use `http://127.0.0.1:18765` with
-`/v1/chat/completions`. Safe compatibility probes showed that this proxy accepts
-the OpenAI chat completions message shape without streaming. Its Responses API
-requires streaming and proxy-specific request fields, so chat completions is the
-compatible MVP surface.
+`/v1/chat/completions`. Configure a model exposed by the proxy in plugin
+settings, then use **Test connection**. The model remains empty by default
+because available model IDs vary by server.
 
-Choose a model exposed by the proxy in plugin settings. The model remains empty
-by default because available model IDs vary by server. Use **Test connection**
-after configuration.
+The request is a non-streaming OpenAI chat completions request:
 
-Any generic OpenAI-compatible server can be used by changing the base URL,
-endpoint, model, and optional API key. Requests do not use streaming, provider
-SDKs, `n`, or provider-specific response-format fields.
+```json
+{
+  "model": "configured-model",
+  "messages": [
+    { "role": "system", "content": "..." },
+    { "role": "user", "content": "..." }
+  ]
+}
+```
 
-## Commands
+Any generic OpenAI-compatible server can be used by changing the HTTP or HTTPS
+base URL, endpoint, model, and optional API key. Requests do not use streaming,
+provider SDKs, `n`, or provider-specific response-format fields. Authorization
+is omitted when the API key is empty.
 
-- **Open assistant for selection** requests alternatives and opens an explicit
-  choice modal.
-- **Suggest alternatives** runs the same guarded flow.
-- **Request suggestions without editing** exercises request and parsing without
-  changing the note.
+## Using the assistant
+
+Select text, then open the assistant from its optional selection chip, the
+command palette, a user-assigned hotkey, or the editor context menu. The
+built-in **Suggest alternatives** action is always first. Editable custom
+actions live in settings, where they can be created, reordered, edited, and
+deleted.
+
+Named blanks use this syntax:
+
+```markdown
+{{fill: brief explanation of what changed}}
+```
+
+Run **Fill blanks**, review every proposed fill, and choose **Accept all**.
+Markers in YAML frontmatter, fenced code blocks, and inline code are ignored.
+All markers are validated and replaced in one editor transaction, so one undo
+restores every marker. Any malformed response or changed marker prevents the
+entire edit.
+
+Use **Document context** to open the right-side context view for the active
+note. Context is stored in plugin data by note path and follows note renames.
+The mapping is removed when a note is deleted.
+
+Commands use these stable IDs:
+
+- `open-assistant`: open the shared action chooser for selected text
+- `suggest-alternatives`: request alternatives directly
+- `run-action`: open the shared action chooser
+- `fill-blanks`: fill valid markers in the active Markdown note
+- `open-document-context`: open context for the active note
 
 No default hotkey is assigned. `Mod+Shift+Space` is a suggested user-assigned
-hotkey.
+hotkey for `open-assistant`.
+
+## Keyboard and accessibility
+
+Arrow keys move through actions and suggestions. Enter runs or accepts the
+highlighted item. Number keys choose visible suggestions. Escape cancels and
+invalidates an in-flight request. Enter or `r` retries an error. Tab and
+Shift+Tab stay in the open assistant, and focus returns to the editor when it
+closes.
+
+The assistant uses dialog, listbox, option, selected-state, and polite live
+region semantics. It uses Obsidian theme variables, preserves a visible
+non-color selection marker, respects reduced-motion preferences, and renders as
+a bottom sheet in narrow panes.
 
 ## Privacy and safety
 
-Requests occur only after an explicit command. Selection operations send the
-selected text and a bounded surrounding window. The plugin reads only the active
-note and does not scan the vault or collect telemetry.
+Requests occur only after an explicit command or click. The selection chip does
+not send data. Selection operations send only the selected text, the configured
+bounded surrounding window from the active note, and context saved for that
+note. Fill operations send the active note scaffold, its blank manifest, and its
+saved context. **Test connection** sends a fixed diagnostic message without note
+text or document context.
 
-Prompts, note contents, context, model responses, and API keys are never logged.
-API keys are stored as plaintext in the plugin `data.json`; syncing `.obsidian`
-may sync that file. Before applying a suggestion, the plugin verifies the active
-file, invoking editor, exact range, and original selected text. Replacement uses
-one editor transaction so one undo restores the selection.
+The plugin reads only the active note. It does not scan the vault, collect
+telemetry, execute remote code, or log prompts, note contents, context, model
+responses, or API keys. Model output is rendered and inserted as plain text.
+
+API keys and per-document context are stored as plaintext in the plugin's
+`data.json`. Syncing the `.obsidian` directory may sync this file and its API
+key or context. The configured server receives request content under that
+server's own privacy and retention policy.
+
+Before applying a suggestion, the plugin verifies the active file, invoking
+editor, exact range, and original selected text. Before filling blanks, it
+verifies every captured marker. Replacements use one editor transaction. Late
+responses are ignored after cancellation, another operation, a file switch, or
+plugin unload.
 
 ## Development
 
@@ -51,22 +109,12 @@ npm install
 ```
 
 The hook formats supported staged files with oxfmt without overwriting unstaged
-edits. Development dependencies and hook installation are skipped by production
-installs that omit development dependencies. Run `npm run hooks:install` to
-reinstall the hook explicitly.
-
-Use the focused commands while developing:
+edits. Run the complete workflow with:
 
 ```sh
-npm run format
-npm run format:check
-npm run lint
-npm run typecheck
-npm test
-npm run build
+npm run check
 ```
 
-Run `npm run check` for the complete formatting, linting, type-checking, test,
-and production build sequence. The build writes the generated Obsidian plugin
-bundle to the ignored `main.js`; source changes and release metadata remain the
-tracked inputs.
+Focused commands are `npm run format`, `npm run format:check`, `npm run lint`,
+`npm run typecheck`, `npm test`, and `npm run build`. The build writes the
+ignored production bundle to `main.js`.

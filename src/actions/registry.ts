@@ -6,6 +6,15 @@ export function listActions(
 ): readonly UserAction[] {
   return [
     { ...SUGGEST_ALTERNATIVES_ACTION },
-    ...actions.map((action) => ({ ...action })),
+    ...actions
+      .filter(
+        (action) =>
+          Boolean(action.name.trim()) && Boolean(action.prompt.trim()),
+      )
+      .map((action) => ({
+        ...action,
+        name: action.name.trim(),
+        prompt: action.prompt.trim(),
+      })),
   ];
 }

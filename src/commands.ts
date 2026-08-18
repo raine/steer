@@ -1,0 +1,169 @@
+import type { Editor, MarkdownFileInfo, Menu, WorkspaceLeaf } from 'obsidian';
+import { DocumentContextView, CONTEXT_VIEW_TYPE } from './context/context-view';
+import type { DocumentContextStore } from './context/store';
+import type InlineWritingAssistantPlugin from './main';
+import { AssistantController } from './session/assistant-controller';
+
+export class AssistantRuntime {
+  private readonly assistant: AssistantController;
+
+  constructor(
+    private readonly plugin: InlineWritingAssistantPlugin,
+    private readonly contexts: DocumentContextStore,
+  ) {
+    this.assistant = new AssistantController(plugin, contexts);
+  }
+
+  load(): void {
+    this.plugin.registerEditorExtension(this.assistant.extension());
+    this.plugin.registerView(
+      CONTEXT_VIEW_TYPE,
+      (leaf) => new DocumentContextView(leaf, this.contexts),
+    );
+    this.registerCommands();
+    this.plugin.registerEvent(
+      this.plugin.app.workspace.on('editor-menu', (menu, editor, info) =>
+        this.addEditorMenu(menu, editor, info),
+      ),
+    );
+    this.plugin.registerEvent(
+      this.plugin.app.workspace.on('active-leaf-change', () => {
+        this.assistant.fileChanged();
+        this.bindContextViews();
+      }),
+    );
+    this.plugin.registerEvent(
+      this.plugin.app.vault.on('rename', (file, oldPath) => {
+        void this.contexts.rename(oldPath, file.path);
+        this.assistant.renamePath(oldPath, file.path);
+      }),
+    );
+    this.plugin.registerEvent(
+      this.plugin.app.vault.on('delete', (file) => {
+        for (const leaf of this.plugin.app.workspace.getLeavesOfType(
+          CONTEXT_VIEW_TYPE,
+        )) {
+          const view = leaf.view;
+          if (view instanceof DocumentContextView) view.fileDeleted(file.path);
+        }
+        void this.contexts.delete(file.path);
+      }),
+    );
+  }
+
+  unload(): void {
+    this.assistant.unload();
+  }
+
+  private registerCommands(): void {
+    this.plugin.addCommand({
+      id: 'open-assistant',
+      name: 'Open assistant',
+      editorCheckCallback: (checking, editor, view) =>
+        this.selectionCommand(checking, editor, view, false),
+    });
+    this.plugin.addCommand({
+      id: 'suggest-alternatives',
+      name: 'Suggest alternatives',
+      editorCheckCallback: (checking, editor, view) =>
+        this.selectionCommand(checking, editor, view, true),
+    });
+    this.plugin.addCommand({
+      id: 'run-action',
+      name: 'Run action',
+      editorCheckCallback: (checking, editor, view) =>
+        this.selectionCommand(checking, editor, view, false),
+    });
+    this.plugin.addCommand({
+      id: 'fill-blanks',
+      name: 'Fill blanks',
+      editorCheckCallback: (checking, editor, view) => {
+        if (!view.file || !this.assistant.hasBlanks(editor)) return false;
+        if (!checking) this.assistant.fill(editor, view.file.path);
+        return true;
+      },
+    });
+    this.plugin.addCommand({
+      id: 'open-document-context',
+      name: 'Document context',
+      checkCallback: (checking) => {
+        if (!this.plugin.app.workspace.getActiveFile()) return false;
+        if (!checking) void this.openContextView();
+        return true;
+      },
+    });
+  }
+
+  private selectionCommand(
+    checking: boolean,
+    editor: Editor,
+    view: MarkdownFileInfo,
+    suggest: boolean,
+  ): boolean {
+    if (!view.file || !editor.somethingSelected()) return false;
+    if (!checking)
+      this.assistant.openSelection(editor, view.file.path, suggest);
+    return true;
+  }
+
+  private addEditorMenu(
+    menu: Menu,
+    editor: Editor,
+    info: MarkdownFileInfo,
+  ): void {
+    if (!info.file) return;
+    if (editor.somethingSelected()) {
+      menu.addItem((item) =>
+        item
+          .setTitle('Open writing assistant')
+          .setIcon('wand-sparkles')
+          .onClick(() =>
+            this.assistant.openSelection(editor, info.file?.path ?? ''),
+          ),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle('Suggest alternatives')
+          .onClick(() =>
+            this.assistant.openSelection(editor, info.file?.path ?? '', true),
+          ),
+      );
+    }
+    if (this.assistant.hasBlanks(editor))
+      menu.addItem((item) =>
+        item
+          .setTitle('Fill blanks')
+          .onClick(() => this.assistant.fill(editor, info.file?.path ?? '')),
+      );
+    menu.addItem((item) =>
+      item
+        .setTitle('Document context')
+        .onClick(() => void this.openContextView()),
+    );
+  }
+
+  private async openContextView(): Promise<void> {
+    let leaf = this.plugin.app.workspace.getLeavesOfType(CONTEXT_VIEW_TYPE)[0];
+    if (!leaf) {
+      leaf = this.plugin.app.workspace.getRightLeaf(false) ?? undefined;
+      await leaf?.setViewState({ type: CONTEXT_VIEW_TYPE, active: true });
+    }
+    if (leaf) {
+      await this.plugin.app.workspace.revealLeaf(leaf);
+      this.bindContextView(leaf);
+    }
+  }
+
+  private bindContextViews(): void {
+    for (const leaf of this.plugin.app.workspace.getLeavesOfType(
+      CONTEXT_VIEW_TYPE,
+    ))
+      this.bindContextView(leaf);
+  }
+
+  private bindContextView(leaf: WorkspaceLeaf): void {
+    const view = leaf.view;
+    if (view instanceof DocumentContextView)
+      view.bindFile(this.plugin.app.workspace.getActiveFile());
+  }
+}

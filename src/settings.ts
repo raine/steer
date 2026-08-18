@@ -53,6 +53,7 @@ function migrateActions(value: unknown, makeId: () => string): UserAction[] {
   if (!Array.isArray(value))
     return DEFAULT_SETTINGS.actions.map((action) => ({ ...action }));
 
+  const ids = new Set<string>();
   return value.flatMap((candidate) => {
     if (!isRecord(candidate)) return [];
     const name =
@@ -61,10 +62,10 @@ function migrateActions(value: unknown, makeId: () => string): UserAction[] {
       typeof candidate.prompt === 'string' ? candidate.prompt.trim() : '';
     if (!name || !prompt || name.length > 80 || prompt.length > 4_000)
       return [];
-    const id =
-      typeof candidate.id === 'string' && candidate.id.trim()
-        ? candidate.id.trim()
-        : makeId();
+    const candidateId =
+      typeof candidate.id === 'string' ? candidate.id.trim() : '';
+    const id = candidateId && !ids.has(candidateId) ? candidateId : makeId();
+    ids.add(id);
     return [{ id, name, prompt }];
   });
 }

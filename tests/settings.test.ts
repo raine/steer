@@ -63,20 +63,22 @@ describe('migrateSettings', () => {
     ).toEqual({ suggestionCount: 2, surroundingChars: 20_000 });
   });
 
-  it('generates IDs only for valid actions that need one', () => {
+  it('generates unique IDs for valid actions that need one', () => {
     let id = 0;
     const migrated = migrateSettings(
       {
         actions: [
           { id: 'kept', name: 'One', prompt: 'First' },
-          { name: ' Two ', prompt: ' Second ' },
+          { id: 'kept', name: 'Duplicate', prompt: 'Second' },
+          { name: ' Two ', prompt: ' Third ' },
         ],
       },
       () => `id-${++id}`,
     );
     expect(migrated.actions).toEqual([
       { id: 'kept', name: 'One', prompt: 'First' },
-      { id: 'id-1', name: 'Two', prompt: 'Second' },
+      { id: 'id-1', name: 'Duplicate', prompt: 'Second' },
+      { id: 'id-2', name: 'Two', prompt: 'Third' },
     ]);
   });
 });

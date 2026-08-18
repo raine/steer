@@ -107,6 +107,18 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       });
 
     new Setting(this.containerEl)
+      .setName('Selection chip')
+      .setDesc('Show a small assistant button after a stable text selection.')
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.ui.showSelectionChip)
+          .onChange(async (value) => {
+            this.plugin.settings.ui.showSelectionChip = value;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(this.containerEl)
       .setName('Test connection')
       .setDesc(
         'Sends a fixed diagnostic message. Note text and document context are not sent.',
@@ -141,7 +153,85 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
 
     this.containerEl.createEl('p', {
       cls: 'inline-writing-assistant-settings-disclosure',
-      text: 'Selection requests send the selected text and its configured surrounding window only after an explicit command. The plugin has no telemetry and does not scan the vault.',
+      text: 'Selection requests send selected text, the configured surrounding window, and context for the active note. Fill requests send the active note scaffold and its context. Data is sent only after an explicit action. The plugin has no telemetry and does not scan the vault.',
     });
+
+    new Setting(this.containerEl).setName('Actions').setHeading();
+    this.containerEl.createEl('p', {
+      cls: 'setting-item-description',
+      text: 'Suggest alternatives is always first. These custom actions are editable and run through the same safe request and replacement path.',
+    });
+    for (const [index, action] of this.plugin.settings.actions.entries()) {
+      const row = new Setting(this.containerEl)
+        .setClass('inline-writing-assistant-action-setting')
+        .setName(action.name || 'Untitled action')
+        .addText((text) =>
+          text
+            .setPlaceholder('Action name')
+            .setValue(action.name)
+            .onChange(async (value) => {
+              action.name = value.slice(0, 80);
+              await this.plugin.saveSettings();
+            }),
+        )
+        .addTextArea((text) =>
+          text
+            .setPlaceholder('Instruction sent in the ACTION section')
+            .setValue(action.prompt)
+            .onChange(async (value) => {
+              action.prompt = value.slice(0, 4_000);
+              await this.plugin.saveSettings();
+            }),
+        );
+      row.addExtraButton((button) =>
+        button
+          .setIcon('arrow-up')
+          .setTooltip('Move action up')
+          .setDisabled(index === 0)
+          .onClick(async () => {
+            const previous = this.plugin.settings.actions[index - 1];
+            if (!previous) return;
+            this.plugin.settings.actions[index - 1] = action;
+            this.plugin.settings.actions[index] = previous;
+            await this.plugin.saveSettings();
+            this.display();
+          }),
+      );
+      row.addExtraButton((button) =>
+        button
+          .setIcon('arrow-down')
+          .setTooltip('Move action down')
+          .setDisabled(index === this.plugin.settings.actions.length - 1)
+          .onClick(async () => {
+            const next = this.plugin.settings.actions[index + 1];
+            if (!next) return;
+            this.plugin.settings.actions[index + 1] = action;
+            this.plugin.settings.actions[index] = next;
+            await this.plugin.saveSettings();
+            this.display();
+          }),
+      );
+      row.addExtraButton((button) =>
+        button
+          .setIcon('trash')
+          .setTooltip('Delete action')
+          .onClick(async () => {
+            this.plugin.settings.actions.splice(index, 1);
+            await this.plugin.saveSettings();
+            this.display();
+          }),
+      );
+    }
+    new Setting(this.containerEl).setName('Add action').addButton((button) =>
+      button.setButtonText('Add').onClick(async () => {
+        this.plugin.settings.actions.push({
+          id: `action-${crypto.randomUUID()}`,
+          name: 'New action',
+          prompt: 'Describe how the selected text should change.',
+        });
+        await this.plugin.saveSettings();
+        this.display();
+      }),
+    );
   }
 }
