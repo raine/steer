@@ -27,10 +27,17 @@ interface ConversationMessage {
 export async function loadConversationFile(
   path: string,
 ): Promise<LoadedConversation> {
-  const [fileSystem, pathUtilities] = await Promise.all([
-    import('node:fs/promises'),
-    import('node:path'),
-  ]);
+  const fileSystem = require('node:fs/promises') as {
+    readFile(path: string, encoding: 'utf8'): Promise<string>;
+    stat(path: string): Promise<{
+      isFile(): boolean;
+      size: number;
+      mtimeMs: number;
+    }>;
+  };
+  const pathUtilities = require('node:path') as {
+    isAbsolute(path: string): boolean;
+  };
   if (!pathUtilities.isAbsolute(path))
     throw new Error('Enter an absolute JSONL path.');
   if (!path.toLowerCase().endsWith('.jsonl'))
