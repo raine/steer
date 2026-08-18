@@ -107,8 +107,8 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       });
 
     new Setting(this.containerEl)
-      .setName('Selection chip')
-      .setDesc('Show a small assistant button after a stable text selection.')
+      .setName('Selection toolbar')
+      .setDesc('Show writing actions after a stable text selection.')
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.ui.showSelectionChip)

@@ -1,4 +1,7 @@
 import type { EditorView, Rect, TooltipView } from '@codemirror/view';
+import { setIcon } from 'obsidian';
+import type { SelectionSession } from '../editor/selection';
+import type { UserAction } from '../types';
 import type { PopoverState } from './popover';
 
 type DialogState = Exclude<PopoverState, { type: 'closed' | 'chip' }>;
@@ -6,6 +9,7 @@ type DialogState = Exclude<PopoverState, { type: 'closed' | 'chip' }>;
 export interface TooltipHost {
   getState(): PopoverState;
   openChip(): void;
+  runAction(session: SelectionSession, action: UserAction): void;
   close(): void;
   renderContent(dom: HTMLElement, state: DialogState): void;
   keydown(event: KeyboardEvent, state: DialogState, dom: HTMLElement): void;
@@ -43,13 +47,48 @@ export function createAssistantTooltip(
     dom.toggleClass('inline-writing-assistant-chip-wrap', chip);
     dom.toggleClass('inline-writing-assistant-popover', !chip);
     if (state.type === 'chip') {
-      body
-        .createEl('button', {
-          cls: 'inline-writing-assistant-chip',
-          text: 'Write',
-          attr: { type: 'button', 'aria-label': 'Open writing assistant' },
-        })
-        .addEventListener('click', () => host.openChip());
+      const toolbar = body.createDiv({
+        cls: 'inline-writing-assistant-toolbar',
+        attr: { role: 'toolbar', 'aria-label': 'Writing actions' },
+      });
+      for (const [index, action] of state.actions.slice(0, 4).entries()) {
+        const button = toolbar.createEl('button', {
+          cls: 'inline-writing-assistant-toolbar-action',
+          text: index === 0 ? 'Alternatives' : action.name,
+          attr: { type: 'button', title: action.name },
+        });
+        if (index === 0) {
+          const label = button.textContent ?? '';
+          button.empty();
+          setIcon(button.createSpan(), 'sparkles');
+          button.createSpan({ text: label });
+        }
+        button.addEventListener('click', () =>
+          host.runAction(state.session, action),
+        );
+      }
+      if (state.actions.length > 4) {
+        const more = toolbar.createEl('button', {
+          cls: 'inline-writing-assistant-toolbar-icon',
+          attr: {
+            type: 'button',
+            title: 'More writing actions',
+            'aria-label': 'More writing actions',
+          },
+        });
+        setIcon(more, 'ellipsis');
+        more.addEventListener('click', () => host.openChip());
+      }
+      const close = toolbar.createEl('button', {
+        cls: 'inline-writing-assistant-toolbar-icon',
+        attr: {
+          type: 'button',
+          title: 'Dismiss writing actions',
+          'aria-label': 'Dismiss writing actions',
+        },
+      });
+      setIcon(close, 'x');
+      close.addEventListener('click', () => host.close());
     } else {
       dom.toggleClass('is-narrow', view.dom.clientWidth <= 600);
       dom.style.setProperty(
@@ -59,13 +98,16 @@ export function createAssistantTooltip(
       dom.setAttribute('role', 'dialog');
       dom.setAttribute('aria-label', 'Inline writing assistant');
       dom.tabIndex = -1;
-      body
-        .createEl('button', {
-          cls: 'inline-writing-assistant-close',
-          text: 'Close',
-          attr: { type: 'button', 'aria-label': 'Close writing assistant' },
-        })
-        .addEventListener('click', () => host.close());
+      const close = body.createEl('button', {
+        cls: 'inline-writing-assistant-close',
+        attr: {
+          type: 'button',
+          title: 'Close',
+          'aria-label': 'Close writing assistant',
+        },
+      });
+      setIcon(close, 'x');
+      close.addEventListener('click', () => host.close());
       host.renderContent(body, state);
       if (previousType === 'chip' || previousType === 'closed' || hadFocus)
         queueMicrotask(() => {
@@ -83,7 +125,10 @@ export function createAssistantTooltip(
 
   dom.addEventListener('keydown', (event) => {
     const state = host.getState();
-    if (state.type !== 'closed' && state.type !== 'chip')
+    if (state.type === 'chip' && event.key === 'Escape') {
+      event.preventDefault();
+      host.close();
+    } else if (state.type !== 'closed' && state.type !== 'chip')
       host.keydown(event, state, dom);
   });
   render();
@@ -114,7 +159,7 @@ function statusMessage(state: PopoverState): string {
   if (state.type === 'loading')
     return state.action === 'fill'
       ? 'Preparing blank fills...'
-      : 'Writing suggestions...';
+      : 'Generating suggestions...';
   if (state.type === 'error') return state.error.message;
   return '';
 }

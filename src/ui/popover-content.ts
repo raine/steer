@@ -45,11 +45,18 @@ export class PopoverContent {
       return;
     }
     if (state.type === 'loading') {
-      dom.createEl('div', {
+      const loading = dom.createDiv({
+        cls: 'inline-writing-assistant-loading',
+      });
+      loading.createSpan({
+        cls: 'inline-writing-assistant-spinner',
+        attr: { 'aria-hidden': 'true' },
+      });
+      loading.createSpan({
         text:
           state.action === 'fill'
             ? 'Preparing blank fills...'
-            : 'Writing suggestions...',
+            : 'Generating suggestions...',
       });
       return;
     }
@@ -66,7 +73,7 @@ export class PopoverContent {
     if (state.type === 'results') {
       dom.createEl('div', {
         cls: 'inline-writing-assistant-title',
-        text: 'Choose a suggestion',
+        text: 'Alternatives',
       });
       const list = this.listbox(
         dom,
@@ -77,9 +84,10 @@ export class PopoverContent {
         this.option(
           list,
           `writing-suggestion-${index}`,
-          `${index + 1}. ${suggestion}`,
+          suggestion,
           index === state.highlighted,
           () => this.callbacks.acceptSuggestion(state.session, suggestion),
+          String(index + 1),
         ),
       );
       return;
@@ -176,9 +184,9 @@ export class PopoverContent {
     text: string,
     selected: boolean,
     choose: () => void,
+    shortcut?: string,
   ): void {
     const button = parent.createEl('button', {
-      text,
       attr: {
         id,
         type: 'button',
@@ -187,6 +195,13 @@ export class PopoverContent {
         'aria-selected': String(selected),
       },
     });
+    if (shortcut)
+      button.createSpan({
+        cls: 'inline-writing-assistant-option-number',
+        text: shortcut,
+        attr: { 'aria-hidden': 'true' },
+      });
+    button.createSpan({ text });
     if (selected) button.addClass('is-selected');
     button.addEventListener('click', choose);
   }

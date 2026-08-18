@@ -114,7 +114,12 @@ export class AssistantController {
       active.filePath,
       this.requests.current(),
     );
-    this.popover.show(view, { type: 'chip', session });
+    this.popover.show(view, {
+      type: 'chip',
+      session,
+      actions: listActions(this.host.settings.actions),
+      hasContext: Boolean(this.contexts.get(session.filePath)),
+    });
   }
 
   private openChip(view: EditorView): void {

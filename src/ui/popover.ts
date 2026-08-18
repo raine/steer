@@ -16,7 +16,12 @@ import { createAssistantTooltip } from './popover-tooltip';
 
 export type PopoverState =
   | { type: 'closed' }
-  | { type: 'chip'; session: SelectionSession }
+  | {
+      type: 'chip';
+      session: SelectionSession;
+      actions: readonly UserAction[];
+      hasContext: boolean;
+    }
   | {
       type: 'actions';
       session: SelectionSession;
@@ -285,6 +290,7 @@ export class AssistantPopover {
     return createAssistantTooltip(view, {
       getState: () => this.stateFor(view),
       openChip: () => this.callbacks.openChip(view),
+      runAction: (session, action) => this.callbacks.runAction(session, action),
       close: () => this.close(true),
       renderContent: (dom, state) => this.content.render(dom, state),
       keydown: (event, state, dom) => this.content.keydown(event, state, dom),

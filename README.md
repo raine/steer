@@ -30,11 +30,10 @@ is omitted when the API key is empty.
 
 ## Using the assistant
 
-Select text, then open the assistant from its optional selection chip, the
-command palette, a user-assigned hotkey, or the editor context menu. The
-built-in **Suggest alternatives** action is always first. Editable custom
-actions live in settings, where they can be created, reordered, edited, and
-deleted.
+Select text, then choose an action directly from the optional selection toolbar.
+The command palette, a user-assigned hotkey, and the editor context menu provide
+the same actions. **Alternatives** is always first. Editable custom actions live
+in settings, where they can be created, reordered, edited, and deleted.
 
 Named blanks use this syntax:
 
@@ -78,12 +77,12 @@ a bottom sheet in narrow panes.
 
 ## Privacy and safety
 
-Requests occur only after an explicit command or click. The selection chip does
-not send data. Selection operations send only the selected text, the configured
-bounded surrounding window from the active note, and context saved for that
-note. Fill operations send the active note scaffold, its blank manifest, and its
-saved context. **Test connection** sends a fixed diagnostic message without note
-text or document context.
+Requests occur only after an explicit command or click. The selection toolbar
+does not send data. Selection operations send only the selected text, the
+configured bounded surrounding window from the active note, and context saved
+for that note. Fill operations send the active note scaffold, its blank
+manifest, and its saved context. **Test connection** sends a fixed diagnostic
+message without note text or document context.
 
 The plugin reads only the active note. It does not scan the vault, collect
 telemetry, execute remote code, or log prompts, note contents, context, model
