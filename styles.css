@@ -5,7 +5,8 @@
 }
 
 .inline-writing-assistant-action-setting .setting-item-info {
-  flex: 0 1 10rem;
+  flex: 0 0 12rem;
+  min-width: 12rem;
 }
 
 .inline-writing-assistant-action-setting textarea {
