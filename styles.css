@@ -250,6 +250,6 @@
   }
 
   .inline-writing-assistant-spinner {
-    animation: none;
+    animation-duration: 1400ms;
   }
 }
