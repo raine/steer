@@ -206,6 +206,7 @@
   margin-inline-end: var(--size-4-2);
 }
 
+.inline-writing-assistant-dialog-label,
 .inline-writing-assistant-live-region {
   clip: rect(0 0 0 0);
   clip-path: inset(50%);

@@ -23,10 +23,14 @@ export function createAssistantTooltip(
   const dom = document.createElement('div');
   const body = document.createElement('div');
   body.className = 'inline-writing-assistant-popover-body';
+  const label = document.createElement('span');
+  label.className = 'inline-writing-assistant-dialog-label';
+  label.id = `inline-writing-assistant-dialog-${crypto.randomUUID()}`;
+  label.textContent = 'Inline writing assistant';
   const live = document.createElement('div');
   live.className = 'inline-writing-assistant-live-region';
   live.setAttribute('aria-live', 'polite');
-  dom.append(body, live);
+  dom.append(label, body, live);
   let previousType: PopoverState['type'] = 'closed';
   let renderedState: PopoverState | undefined;
   let renderedNarrow: boolean | undefined;
@@ -48,9 +52,12 @@ export function createAssistantTooltip(
     dom.toggleClass('inline-writing-assistant-chip-wrap', chip);
     dom.toggleClass('inline-writing-assistant-popover', !chip);
     if (state.type === 'chip') {
+      dom.removeAttribute('role');
+      dom.removeAttribute('aria-labelledby');
+      dom.removeAttribute('tabindex');
       const toolbar = body.createDiv({
         cls: 'inline-writing-assistant-toolbar',
-        attr: { role: 'toolbar', 'aria-label': 'Writing actions' },
+        attr: { role: 'toolbar', 'aria-labelledby': label.id },
       });
       for (const [index, action] of state.actions.slice(0, 4).entries()) {
         const button = toolbar.createEl('button', {
@@ -105,7 +112,7 @@ export function createAssistantTooltip(
         `${view.dom.clientWidth}px`,
       );
       dom.setAttribute('role', 'dialog');
-      dom.setAttribute('aria-label', 'Inline writing assistant');
+      dom.setAttribute('aria-labelledby', label.id);
       dom.tabIndex = -1;
       const close = body.createEl('button', {
         cls: 'inline-writing-assistant-close',
