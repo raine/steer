@@ -44,6 +44,18 @@ describe('parseBlanks', () => {
     ]);
   });
 
+  it('supports blanks without descriptions', () => {
+    expect(parseBlanks('Before {{fill}} after')).toEqual([
+      {
+        id: 'b1',
+        label: 'Infer from surrounding text',
+        marker: '{{fill}}',
+        from: 7,
+        to: 15,
+      },
+    ]);
+  });
+
   it('excludes frontmatter, fenced code, and inline code', () => {
     const document =
       '---\nx: {{fill: yaml}}\n---\n`{{fill: inline}}`\n`` code\n{{fill: multiline inline}} ``\n```md\n{{fill: fence}}\n```\n{{fill: real}}';
@@ -75,7 +87,6 @@ describe('parseBlanks', () => {
     '{{fill: }}',
     '{{fill: missing',
     '{{fill missing}}',
-    '{{fill}}',
     '{{fill: outer {{fill: inner}}',
   ])('rejects malformed marker %s', (document) => {
     expect(() => parseBlanks(document)).toThrow();
@@ -102,6 +113,7 @@ describe('fill response and application', () => {
       '{"fills":{"b1":"X","b2":2}}',
       '{"fills":{"b1":"X","b2":"   "}}',
       '{"fills":{"b1":"X","b2":"{{fill: bad}}"}}',
+      '{"fills":{"b1":"X","b2":"{{fill}}"}}',
       '```json\n{"fills":{"b1":"X","b2":"Y"}}\n```',
     ])
       expect(() => parseFills(content, blanks)).toThrow();

@@ -10,6 +10,7 @@ export interface TooltipHost {
   getState(): PopoverState;
   openChip(): void;
   runAction(session: SelectionSession, action: UserAction): void;
+  runFill(session: SelectionSession): void;
   close(): void;
   renderContent(dom: HTMLElement, state: DialogState): void;
   keydown(event: KeyboardEvent, state: DialogState, dom: HTMLElement): void;
@@ -66,6 +67,14 @@ export function createAssistantTooltip(
         button.addEventListener('click', () =>
           host.runAction(state.session, action),
         );
+      }
+      if (state.canFill) {
+        const fill = toolbar.createEl('button', {
+          cls: 'inline-writing-assistant-toolbar-action',
+          text: 'Fill blanks',
+          attr: { type: 'button', title: 'Fill blanks' },
+        });
+        fill.addEventListener('click', () => host.runFill(state.session));
       }
       if (state.actions.length > 4) {
         const more = toolbar.createEl('button', {

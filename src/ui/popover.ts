@@ -21,6 +21,7 @@ export type PopoverState =
       session: SelectionSession;
       actions: readonly UserAction[];
       hasContext: boolean;
+      canFill: boolean;
     }
   | {
       type: 'actions';
@@ -291,6 +292,7 @@ export class AssistantPopover {
       getState: () => this.stateFor(view),
       openChip: () => this.callbacks.openChip(view),
       runAction: (session, action) => this.callbacks.runAction(session, action),
+      runFill: (session) => this.callbacks.runFill(session),
       close: () => this.close(true),
       renderContent: (dom, state) => this.content.render(dom, state),
       keydown: (event, state, dom) => this.content.keydown(event, state, dom),

@@ -35,10 +35,16 @@ The command palette, a user-assigned hotkey, and the editor context menu provide
 the same actions. **Alternatives** is always first. Editable custom actions live
 in settings, where they can be created, reordered, edited, and deleted.
 
-Named blanks use this syntax:
+Use `{{fill}}` when the missing text can be inferred from its surroundings:
 
 ```markdown
-{{fill: brief explanation of what changed}}
+The release is {{fill}} for teams with large projects.
+```
+
+Add a description when the blank needs more direction:
+
+```markdown
+{{fill: briefly explain the performance improvement}}
 ```
 
 Run **Fill blanks**, review every proposed fill, and choose **Accept all**.

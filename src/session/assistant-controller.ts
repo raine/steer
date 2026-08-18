@@ -119,6 +119,7 @@ export class AssistantController {
       session,
       actions: listActions(this.host.settings.actions),
       hasContext: Boolean(this.contexts.get(session.filePath)),
+      canFill: this.hasBlanks(session.editor),
     });
   }
 
