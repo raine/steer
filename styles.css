@@ -216,10 +216,10 @@
   width: 1px;
 }
 
-.view-content.inline-writing-assistant-context-view {
+.inline-writing-assistant-context-view {
   box-sizing: border-box;
   overflow-y: auto;
-  padding: var(--size-4-4, 1rem);
+  padding: 1rem !important;
 }
 
 .inline-writing-assistant-context-view h2 {
