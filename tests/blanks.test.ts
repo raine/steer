@@ -48,7 +48,7 @@ describe('parseBlanks', () => {
     expect(parseBlanks('Before {{fill}} after')).toEqual([
       {
         id: 'b1',
-        label: 'Infer from surrounding text',
+        label: '',
         marker: '{{fill}}',
         from: 7,
         to: 15,
@@ -60,7 +60,7 @@ describe('parseBlanks', () => {
     expect(parseBlanks('Before ___ after')).toEqual([
       {
         id: 'b1',
-        label: 'Infer from surrounding text',
+        label: '',
         marker: '___',
         from: 7,
         to: 10,

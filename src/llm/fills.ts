@@ -67,7 +67,10 @@ export async function requestFills(
   context: string,
 ): Promise<Record<string, string>> {
   const manifest = blanks
-    .map((blank) => `${blank.id}: ${blank.label}`)
+    .map(
+      (blank) =>
+        `${blank.id}: ${blank.label || 'Infer the missing text from its surroundings'}`,
+    )
     .join('\n');
   const prompt = buildUserPrompt({
     action: 'Fill each named blank while preserving the surrounding scaffold.',

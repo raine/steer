@@ -7,7 +7,6 @@ const PREFIX = '{{fill';
 const OPEN = '{{fill:';
 const SIMPLE = '{{fill}}';
 const SHORTHAND = '___';
-const INFER_LABEL = 'Infer from surrounding text';
 
 export interface ParsedBlank {
   id: string;
@@ -179,10 +178,10 @@ export function parseBlanks(document: string): ParsedBlank[] {
         cursor = from + SHORTHAND.length;
         continue;
       }
-      label = INFER_LABEL;
+      label = '';
       to = from + SHORTHAND.length;
     } else if (document.startsWith(SIMPLE, from)) {
-      label = INFER_LABEL;
+      label = '';
       to = from + SIMPLE.length;
     } else {
       const boundary = document[from + PREFIX.length];

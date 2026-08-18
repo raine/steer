@@ -99,7 +99,7 @@ export class PopoverContent {
     const list = dom.createEl('ol');
     for (const blank of state.session.blanks) {
       const item = list.createEl('li');
-      item.createEl('strong', { text: blank.label });
+      if (blank.label) item.createEl('strong', { text: blank.label });
       item.createEl('div', { text: state.fills[blank.id] ?? '' });
     }
     dom
