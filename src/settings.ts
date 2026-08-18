@@ -1,8 +1,9 @@
 import { STARTER_ACTIONS } from './actions/builtins';
 import { validateAndJoinEndpoint } from './llm/endpoint';
+import type { LoadedConversation } from './context/conversation';
 import type { PluginSettings, UserAction } from './types';
 
-export const SETTINGS_VERSION = 1 as const;
+export const SETTINGS_VERSION = 2 as const;
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
 export const MIN_SURROUNDING_CHARS = 0;
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   },
   actions: STARTER_ACTIONS.map((action) => ({ ...action })),
   documentContexts: {},
+  conversationContexts: {},
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -86,6 +88,31 @@ function migrateContexts(value: unknown): Record<string, string> {
   );
 }
 
+function migrateConversationContexts(
+  value: unknown,
+): Record<string, LoadedConversation> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([notePath, candidate]) => {
+      if (!notePath || !isRecord(candidate)) return [];
+      const source = candidate.source;
+      if (
+        (source !== 'claude' && source !== 'pi') ||
+        typeof candidate.path !== 'string' ||
+        typeof candidate.transcript !== 'string' ||
+        typeof candidate.messageCount !== 'number' ||
+        typeof candidate.transcriptChars !== 'number' ||
+        typeof candidate.estimatedTokens !== 'number' ||
+        typeof candidate.sourceBytes !== 'number' ||
+        typeof candidate.sourceModifiedAt !== 'number' ||
+        typeof candidate.importedAt !== 'number'
+      )
+        return [];
+      return [[notePath, candidate as unknown as LoadedConversation]];
+    }),
+  );
+}
+
 export function migrateSettings(
   stored: unknown,
   makeId: () => string = defaultId,
@@ -142,5 +169,8 @@ export function migrateSettings(
     },
     actions: migrateActions(root.actions, makeId),
     documentContexts: migrateContexts(root.documentContexts),
+    conversationContexts: migrateConversationContexts(
+      root.conversationContexts,
+    ),
   };
 }

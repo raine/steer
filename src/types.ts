@@ -1,3 +1,5 @@
+import type { LoadedConversation } from './context/conversation';
+
 export interface UserAction {
   id: string;
   name: string;
@@ -5,7 +7,7 @@ export interface UserAction {
 }
 
 export interface PluginSettings {
-  version: 1;
+  version: 2;
   llm: {
     baseUrl: string;
     endpoint: string;
@@ -21,6 +23,7 @@ export interface PluginSettings {
   };
   actions: UserAction[];
   documentContexts: Record<string, string>;
+  conversationContexts: Record<string, LoadedConversation>;
 }
 
 export interface PromptParts {

@@ -51,6 +51,13 @@ Use **Document context** to open the right-side context view for the active
 note. Context is stored in plugin data by note path and follows note renames.
 The mapping is removed when a note is deleted.
 
+On Obsidian Desktop, the same view accepts an absolute path to a Claude Code or
+Pi session JSONL file. Attaching it stores a cleaned snapshot containing user
+and assistant text. System records, thinking, tool calls, tool results, and
+subagents are excluded. The view reports the source size, transcript character
+count, and an approximate token count. Use **Refresh** to read changes from the
+source file.
+
 Commands use these stable IDs:
 
 - `open-assistant`: open the shared action chooser for selected text
@@ -84,14 +91,16 @@ for that note. Fill operations send the active note scaffold, its blank
 manifest, and its saved context. **Test connection** sends a fixed diagnostic
 message without note text or document context.
 
-The plugin reads only the active note. It does not scan the vault, collect
-telemetry, execute remote code, or log prompts, note contents, context, model
-responses, or API keys. Model output is rendered and inserted as plain text.
+The plugin reads the active note and any conversation JSONL path explicitly
+attached in the document context view. It does not scan the vault or agent
+history, collect telemetry, execute remote code, or log prompts, note contents,
+context, model responses, or API keys. Model output is rendered and inserted as
+plain text.
 
-API keys and per-document context are stored as plaintext in the plugin's
-`data.json`. Syncing the `.obsidian` directory may sync this file and its API
-key or context. The configured server receives request content under that
-server's own privacy and retention policy.
+API keys, per-document context, and cleaned conversation snapshots are stored as
+plaintext in the plugin's `data.json`. Syncing the `.obsidian` directory may
+sync this file and its contents. The configured server receives request content
+under that server's own privacy and retention policy.
 
 Before applying a suggestion, the plugin verifies the active file, invoking
 editor, exact range, and original selected text. Before filling blanks, it

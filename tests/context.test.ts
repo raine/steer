@@ -55,4 +55,47 @@ describe('DocumentContextStore', () => {
     await store.set('note.md', '');
     expect(settings.documentContexts).toEqual({});
   });
+
+  it('combines manual context with an attached conversation', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    const store = new DocumentContextStore(settings, () => Promise.resolve());
+    await store.set('note.md', 'Audience: editors');
+    await store.setConversation('note.md', {
+      source: 'claude',
+      path: '/tmp/session.jsonl',
+      transcript: '<agent-conversation>\nUSER:\nHello\n</agent-conversation>',
+      messageCount: 1,
+      transcriptChars: 60,
+      estimatedTokens: 15,
+      sourceBytes: 100,
+      sourceModifiedAt: 1,
+      importedAt: 2,
+    });
+
+    expect(store.getManual('note.md')).toBe('Audience: editors');
+    expect(store.get('note.md')).toContain('Audience: editors');
+    expect(store.get('note.md')).toContain('<agent-conversation>');
+    expect(store.get('note.md')).toContain('reference material');
+  });
+
+  it('renames and deletes attached conversations with their notes', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    settings.conversationContexts['folder/note.md'] = {
+      source: 'pi',
+      path: '/tmp/session.jsonl',
+      transcript: 'transcript',
+      messageCount: 1,
+      transcriptChars: 10,
+      estimatedTokens: 3,
+      sourceBytes: 20,
+      sourceModifiedAt: 1,
+      importedAt: 2,
+    };
+    const store = new DocumentContextStore(settings, () => Promise.resolve());
+
+    await store.rename('folder', 'renamed');
+    expect(store.getConversation('renamed/note.md')?.source).toBe('pi');
+    await store.delete('renamed');
+    expect(store.getConversation('renamed/note.md')).toBeUndefined();
+  });
 });

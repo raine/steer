@@ -6,7 +6,7 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 1,
+      version: 2,
       llm: {
         baseUrl: DEFAULT_SETTINGS.llm.baseUrl,
         endpoint: '/v1/chat/completions',
@@ -37,6 +37,7 @@ describe('migrateSettings', () => {
       { id: 'generated', name: 'Good', prompt: 'Do this' },
     ]);
     expect(migrated.documentContexts).toEqual({ 'note.md': 'context' });
+    expect(migrated.conversationContexts).toEqual({});
   });
 
   it('restores malformed endpoint configuration', () => {
