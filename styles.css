@@ -240,16 +240,3 @@
   min-width: 0;
   width: calc(var(--inline-writing-assistant-pane-width) - 1rem);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .inline-writing-assistant-toolbar,
-  .inline-writing-assistant-popover {
-    animation: none;
-    scroll-behavior: auto;
-    transition: none;
-  }
-
-  .inline-writing-assistant-spinner {
-    animation-duration: 1400ms;
-  }
-}
