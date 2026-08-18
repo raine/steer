@@ -6,6 +6,7 @@ export const MAX_FILL_LENGTH = 2_000;
 const PREFIX = '{{fill';
 const OPEN = '{{fill:';
 const SIMPLE = '{{fill}}';
+const SHORTHAND = '___';
 const INFER_LABEL = 'Infer from surrounding text';
 
 export interface ParsedBlank {
@@ -138,21 +139,49 @@ function invalidBlank(message: string): never {
   throw new AssistantFailure({ kind: 'safety', message });
 }
 
+function nextMarker(document: string, cursor: number): number {
+  const described = document.indexOf(PREFIX, cursor);
+  const shorthand = document.indexOf(SHORTHAND, cursor);
+  if (described < 0) return shorthand;
+  if (shorthand < 0) return described;
+  return Math.min(described, shorthand);
+}
+
+function isStandaloneShorthand(document: string, from: number): boolean {
+  const lineStart = document.lastIndexOf('\n', from - 1) + 1;
+  const lineEnd = document.indexOf('\n', from + SHORTHAND.length);
+  return (
+    document.slice(lineStart, lineEnd < 0 ? undefined : lineEnd).trim() ===
+    SHORTHAND
+  );
+}
+
 export function parseBlanks(document: string): ParsedBlank[] {
   const excluded = excludedRanges(document);
   const blanks: ParsedBlank[] = [];
   let cursor = 0;
   while (cursor < document.length) {
-    const from = document.indexOf(PREFIX, cursor);
+    const from = nextMarker(document, cursor);
     if (from < 0) break;
+    const shorthand = document.startsWith(SHORTHAND, from);
+    const markerLength = shorthand ? SHORTHAND.length : PREFIX.length;
     if (isExcluded(from, excluded)) {
-      cursor = from + PREFIX.length;
+      cursor = from + markerLength;
       continue;
     }
 
     let label: string;
     let to: number;
-    if (document.startsWith(SIMPLE, from)) {
+    if (shorthand) {
+      const bounded =
+        document[from - 1] !== '_' && document[from + SHORTHAND.length] !== '_';
+      if (!bounded || isStandaloneShorthand(document, from)) {
+        cursor = from + SHORTHAND.length;
+        continue;
+      }
+      label = INFER_LABEL;
+      to = from + SHORTHAND.length;
+    } else if (document.startsWith(SIMPLE, from)) {
       label = INFER_LABEL;
       to = from + SIMPLE.length;
     } else {
@@ -206,7 +235,9 @@ export function captureBlanks(
     toPosition: editor.offsetToPos(blank.to),
   }));
   if (blanks.length === 0)
-    invalidBlank('Add at least one {{fill}} or {{fill: description}} marker.');
+    invalidBlank(
+      'Add at least one ___, {{fill}}, or {{fill: description}} marker.',
+    );
   return { requestId, filePath, editor, document, blanks };
 }
 
@@ -239,7 +270,8 @@ export function applyFills(
       typeof fill !== 'string' ||
       !fill.trim() ||
       fill.length > MAX_FILL_LENGTH ||
-      fill.includes(PREFIX)
+      fill.includes(PREFIX) ||
+      fill.includes(SHORTHAND)
     )
       invalidBlank('The fill preview is unsafe, so no blanks were filled.');
     if (

@@ -56,6 +56,24 @@ describe('parseBlanks', () => {
     ]);
   });
 
+  it('supports three underscores as a shorthand blank', () => {
+    expect(parseBlanks('Before ___ after')).toEqual([
+      {
+        id: 'b1',
+        label: 'Infer from surrounding text',
+        marker: '___',
+        from: 7,
+        to: 10,
+      },
+    ]);
+  });
+
+  it('ignores thematic breaks, longer underscore runs, and excluded shorthand', () => {
+    const document =
+      '---\nx: ___\n---\n`___`\n```md\n___\n```\n\n___\n\nKeep ____ unchanged.\nUse ___ here.';
+    expect(parseBlanks(document).map((blank) => blank.marker)).toEqual(['___']);
+  });
+
   it('excludes frontmatter, fenced code, and inline code', () => {
     const document =
       '---\nx: {{fill: yaml}}\n---\n`{{fill: inline}}`\n`` code\n{{fill: multiline inline}} ``\n```md\n{{fill: fence}}\n```\n{{fill: real}}';
@@ -114,6 +132,7 @@ describe('fill response and application', () => {
       '{"fills":{"b1":"X","b2":"   "}}',
       '{"fills":{"b1":"X","b2":"{{fill: bad}}"}}',
       '{"fills":{"b1":"X","b2":"{{fill}}"}}',
+      '{"fills":{"b1":"X","b2":"___"}}',
       '```json\n{"fills":{"b1":"X","b2":"Y"}}\n```',
     ])
       expect(() => parseFills(content, blanks)).toThrow();
