@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, migrateSettings } from '../src/settings';
+
+describe('migrateSettings', () => {
+  it('restores missing nested settings', () => {
+    expect(
+      migrateSettings({ llm: { model: 'local' } }, () => 'id'),
+    ).toMatchObject({
+      version: 1,
+      llm: {
+        baseUrl: DEFAULT_SETTINGS.llm.baseUrl,
+        endpoint: '/v1/chat/completions',
+        model: 'local',
+        apiKey: '',
+      },
+      defaults: DEFAULT_SETTINGS.defaults,
+      ui: DEFAULT_SETTINGS.ui,
+    });
+  });
+
+  it('discards malformed values and unknown fields', () => {
+    const migrated = migrateSettings(
+      {
+        unknown: 'discard',
+        llm: 'bad',
+        actions: [
+          null,
+          { name: '', prompt: 'bad' },
+          { name: 'Good', prompt: 'Do this' },
+        ],
+        documentContexts: { 'note.md': 'context', bad: 42 },
+      },
+      () => 'generated',
+    );
+    expect(migrated).not.toHaveProperty('unknown');
+    expect(migrated.actions).toEqual([
+      { id: 'generated', name: 'Good', prompt: 'Do this' },
+    ]);
+    expect(migrated.documentContexts).toEqual({ 'note.md': 'context' });
+  });
+
+  it('restores malformed endpoint configuration', () => {
+    const migrated = migrateSettings({
+      llm: {
+        baseUrl: 'file:///tmp/model',
+        endpoint: 'v1/chat/completions',
+      },
+    });
+    expect(migrated.llm.baseUrl).toBe(DEFAULT_SETTINGS.llm.baseUrl);
+    expect(migrated.llm.endpoint).toBe(DEFAULT_SETTINGS.llm.endpoint);
+  });
+
+  it('clamps and rounds numeric limits', () => {
+    expect(
+      migrateSettings({
+        defaults: { suggestionCount: 99, surroundingChars: -2 },
+      }).defaults,
+    ).toEqual({ suggestionCount: 5, surroundingChars: 0 });
+    expect(
+      migrateSettings({
+        defaults: { suggestionCount: 1.6, surroundingChars: 99_999 },
+      }).defaults,
+    ).toEqual({ suggestionCount: 2, surroundingChars: 20_000 });
+  });
+
+  it('generates IDs only for valid actions that need one', () => {
+    let id = 0;
+    const migrated = migrateSettings(
+      {
+        actions: [
+          { id: 'kept', name: 'One', prompt: 'First' },
+          { name: ' Two ', prompt: ' Second ' },
+        ],
+      },
+      () => `id-${++id}`,
+    );
+    expect(migrated.actions).toEqual([
+      { id: 'kept', name: 'One', prompt: 'First' },
+      { id: 'id-1', name: 'Two', prompt: 'Second' },
+    ]);
+  });
+});

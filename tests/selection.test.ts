@@ -1,0 +1,82 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Editor } from 'obsidian';
+import {
+  applySelectionReplacement,
+  captureSelection,
+} from '../src/editor/selection';
+
+function editorWithSelection(text = 'selected') {
+  let current = text;
+  const transaction = vi.fn((spec: { changes: { text: string }[] }) => {
+    current = spec.changes[0]?.text ?? current;
+  });
+  const editor = {
+    getCursor: (which: string) =>
+      which === 'from' ? { line: 0, ch: 0 } : { line: 0, ch: text.length },
+    getRange: () => current,
+    transaction,
+  } as unknown as Editor;
+  return {
+    editor,
+    transaction,
+    setCurrent: (value: string) => {
+      current = value;
+    },
+  };
+}
+
+describe('guarded selection replacement', () => {
+  it('applies exactly one transaction after validating the captured range', () => {
+    const { editor, transaction } = editorWithSelection();
+    const session = captureSelection(editor, 'note.md', 1);
+    applySelectionReplacement(session, 'replacement', {
+      editor,
+      filePath: 'note.md',
+    });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(transaction).toHaveBeenCalledWith({
+      changes: [
+        {
+          from: { line: 0, ch: 0 },
+          to: { line: 0, ch: 8 },
+          text: 'replacement',
+        },
+      ],
+    });
+  });
+
+  it('refuses edits when the text, file, or editor is stale', () => {
+    const changed = editorWithSelection();
+    const session = captureSelection(changed.editor, 'note.md', 1);
+    changed.setCurrent('modified');
+    expect(() =>
+      applySelectionReplacement(session, 'replacement', {
+        editor: changed.editor,
+        filePath: 'note.md',
+      }),
+    ).toThrow('The selected text changed');
+    expect(changed.transaction).not.toHaveBeenCalled();
+
+    const fresh = editorWithSelection();
+    const freshSession = captureSelection(fresh.editor, 'note.md', 2);
+    expect(() =>
+      applySelectionReplacement(freshSession, 'replacement', {
+        editor: fresh.editor,
+        filePath: 'other.md',
+      }),
+    ).toThrow('The selected text changed');
+    expect(() =>
+      applySelectionReplacement(freshSession, 'replacement', {
+        editor: fresh.editor,
+        filePath: 'note.md',
+        requestId: 3,
+      }),
+    ).toThrow('The selected text changed');
+    expect(fresh.transaction).not.toHaveBeenCalled();
+  });
+
+  it('requires a non-empty selection', () => {
+    const { editor } = editorWithSelection('');
+    expect(() => captureSelection(editor, 'note.md', 1)).toThrow('Select text');
+  });
+});

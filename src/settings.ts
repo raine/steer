@@ -1,0 +1,139 @@
+import { STARTER_ACTIONS } from './actions/builtins';
+import { validateAndJoinEndpoint } from './llm/endpoint';
+import type { PluginSettings, UserAction } from './types';
+
+export const SETTINGS_VERSION = 1 as const;
+export const MIN_SUGGESTION_COUNT = 1;
+export const MAX_SUGGESTION_COUNT = 5;
+export const MIN_SURROUNDING_CHARS = 0;
+export const MAX_SURROUNDING_CHARS = 20_000;
+
+export const DEFAULT_SETTINGS: PluginSettings = {
+  version: SETTINGS_VERSION,
+  llm: {
+    baseUrl: 'http://127.0.0.1:18765',
+    endpoint: '/v1/chat/completions',
+    model: '',
+    apiKey: '',
+  },
+  defaults: {
+    suggestionCount: 3,
+    surroundingChars: 2_000,
+  },
+  ui: {
+    showSelectionChip: true,
+  },
+  actions: STARTER_ACTIONS.map((action) => ({ ...action })),
+  documentContexts: {},
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stringValue(value: unknown, fallback: string): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function boundedInteger(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function defaultId(): string {
+  return `action-${crypto.randomUUID()}`;
+}
+
+function migrateActions(value: unknown, makeId: () => string): UserAction[] {
+  if (!Array.isArray(value))
+    return DEFAULT_SETTINGS.actions.map((action) => ({ ...action }));
+
+  return value.flatMap((candidate) => {
+    if (!isRecord(candidate)) return [];
+    const name =
+      typeof candidate.name === 'string' ? candidate.name.trim() : '';
+    const prompt =
+      typeof candidate.prompt === 'string' ? candidate.prompt.trim() : '';
+    if (!name || !prompt || name.length > 80 || prompt.length > 4_000)
+      return [];
+    const id =
+      typeof candidate.id === 'string' && candidate.id.trim()
+        ? candidate.id.trim()
+        : makeId();
+    return [{ id, name, prompt }];
+  });
+}
+
+function migrateContexts(value: unknown): Record<string, string> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] =>
+        entry[0].length > 0 && typeof entry[1] === 'string',
+    ),
+  );
+}
+
+export function migrateSettings(
+  stored: unknown,
+  makeId: () => string = defaultId,
+): PluginSettings {
+  const root = isRecord(stored) ? stored : {};
+  const llm = isRecord(root.llm) ? root.llm : {};
+  const defaults = isRecord(root.defaults) ? root.defaults : {};
+  const ui = isRecord(root.ui) ? root.ui : {};
+  const candidateBaseUrl = stringValue(
+    llm.baseUrl,
+    DEFAULT_SETTINGS.llm.baseUrl,
+  ).trim();
+  const baseUrl = validateAndJoinEndpoint(
+    candidateBaseUrl,
+    DEFAULT_SETTINGS.llm.endpoint,
+  ).valid
+    ? candidateBaseUrl
+    : DEFAULT_SETTINGS.llm.baseUrl;
+  const candidateEndpoint = stringValue(
+    llm.endpoint,
+    DEFAULT_SETTINGS.llm.endpoint,
+  ).trim();
+  const endpoint = validateAndJoinEndpoint(baseUrl, candidateEndpoint).valid
+    ? candidateEndpoint
+    : DEFAULT_SETTINGS.llm.endpoint;
+
+  return {
+    version: SETTINGS_VERSION,
+    llm: {
+      baseUrl,
+      endpoint,
+      model: stringValue(llm.model, DEFAULT_SETTINGS.llm.model).trim(),
+      apiKey: stringValue(llm.apiKey, DEFAULT_SETTINGS.llm.apiKey),
+    },
+    defaults: {
+      suggestionCount: boundedInteger(
+        defaults.suggestionCount,
+        DEFAULT_SETTINGS.defaults.suggestionCount,
+        MIN_SUGGESTION_COUNT,
+        MAX_SUGGESTION_COUNT,
+      ),
+      surroundingChars: boundedInteger(
+        defaults.surroundingChars,
+        DEFAULT_SETTINGS.defaults.surroundingChars,
+        MIN_SURROUNDING_CHARS,
+        MAX_SURROUNDING_CHARS,
+      ),
+    },
+    ui: {
+      showSelectionChip:
+        typeof ui.showSelectionChip === 'boolean'
+          ? ui.showSelectionChip
+          : DEFAULT_SETTINGS.ui.showSelectionChip,
+    },
+    actions: migrateActions(root.actions, makeId),
+    documentContexts: migrateContexts(root.documentContexts),
+  };
+}

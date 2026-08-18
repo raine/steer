@@ -1,0 +1,106 @@
+import { describe, expect, it, vi } from 'vitest';
+import { OpenAICompatibleClient, type LlmTransport } from '../src/llm/client';
+import { AssistantFailure } from '../src/llm/errors';
+
+const settings = {
+  baseUrl: 'http://localhost:1234',
+  endpoint: '/v1/chat/completions',
+  model: 'test-model',
+  apiKey: 'secret',
+};
+const messages = [{ role: 'user' as const, content: 'fixed test' }];
+
+describe('OpenAICompatibleClient', () => {
+  it('sends a compatible request and extracts content', async () => {
+    const transport = vi.fn<LlmTransport>().mockResolvedValue({
+      status: 200,
+      json: { choices: [{ message: { content: '{"suggestions":["one"]}' } }] },
+    });
+    await expect(
+      new OpenAICompatibleClient(settings, transport).complete(messages),
+    ).resolves.toBe('{"suggestions":["one"]}');
+    const request = transport.mock.calls[0]?.[0];
+    expect(request?.url).toBe('http://localhost:1234/v1/chat/completions');
+    expect(request?.headers.Authorization).toBe('Bearer secret');
+    expect(JSON.parse(request?.body ?? '')).toEqual({
+      model: 'test-model',
+      messages,
+    });
+  });
+
+  it('omits authorization when no key is configured', async () => {
+    const transport = vi.fn<LlmTransport>().mockResolvedValue({
+      status: 200,
+      json: { choices: [{ message: { content: 'ok' } }] },
+    });
+    await new OpenAICompatibleClient(
+      { ...settings, apiKey: '' },
+      transport,
+    ).complete(messages);
+    expect(transport.mock.calls[0]?.[0].headers).not.toHaveProperty(
+      'Authorization',
+    );
+  });
+
+  it.each([
+    [401, 'The endpoint rejected the API key.'],
+    [404, 'Check the endpoint path and model name.'],
+    [500, 'The endpoint returned HTTP 500.'],
+  ])('maps HTTP errors', async (status, message) => {
+    const transport: LlmTransport = () => Promise.resolve({ status, json: {} });
+    await expect(
+      new OpenAICompatibleClient(settings, transport).complete(messages),
+    ).rejects.toMatchObject({
+      detail: { kind: 'http', status, message },
+    });
+  });
+
+  it.each([
+    [{}, 'The endpoint response did not contain choices.'],
+    [
+      { choices: [{}] },
+      'The endpoint response did not contain message content.',
+    ],
+  ])('rejects incomplete response shapes', async (json, message) => {
+    const transport: LlmTransport = () =>
+      Promise.resolve({ status: 200, json });
+    await expect(
+      new OpenAICompatibleClient(settings, transport).complete(messages),
+    ).rejects.toThrow(message);
+  });
+
+  it('normalizes network failures', async () => {
+    const transport: LlmTransport = () =>
+      Promise.reject(new Error('private transport detail'));
+    await expect(
+      new OpenAICompatibleClient(settings, transport).complete(messages),
+    ).rejects.toMatchObject({
+      detail: { kind: 'network' },
+    });
+  });
+
+  it('times out', async () => {
+    vi.useFakeTimers();
+    const transport: LlmTransport = () => new Promise(() => undefined);
+    const result = new OpenAICompatibleClient(settings, transport, 10).complete(
+      messages,
+    );
+    const rejection = expect(result).rejects.toMatchObject({
+      detail: { kind: 'timeout' },
+    });
+    await vi.advanceTimersByTimeAsync(11);
+    await rejection;
+    vi.useRealTimers();
+  });
+
+  it('rejects missing model before transport', async () => {
+    const transport = vi.fn<LlmTransport>();
+    await expect(
+      new OpenAICompatibleClient(
+        { ...settings, model: '' },
+        transport,
+      ).complete(messages),
+    ).rejects.toBeInstanceOf(AssistantFailure);
+    expect(transport).not.toHaveBeenCalled();
+  });
+});
