@@ -44,6 +44,7 @@ export class DocumentContextView extends ItemView {
         placeholder: 'Add background, audience, tone, or constraints...',
       },
     });
+    this.textarea.disabled = true;
     this.count = content.createEl('div', {
       cls: 'inline-writing-assistant-context-count',
       text: '0 characters',
@@ -67,7 +68,10 @@ export class DocumentContextView extends ItemView {
   }
 
   fileDeleted(path: string): void {
-    if (this.file?.path !== path) return;
+    if (this.file?.path !== path && !this.file?.path.startsWith(`${path}/`))
+      return;
+    if (this.saveTimer !== undefined) clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
     this.file = null;
     const name = this.containerEl.querySelector<HTMLElement>(
       '.inline-writing-assistant-context-file',
@@ -81,19 +85,35 @@ export class DocumentContextView extends ItemView {
   }
 
   bindFile(file: TFile | null): void {
-    if (this.file?.path === file?.path) return;
-    if (this.file && this.textarea)
-      void this.store.set(this.file.path, this.textarea.value);
-    this.file = file;
+    const sameFile = this.file?.path === file?.path;
     const name = this.containerEl.querySelector<HTMLElement>(
       '.inline-writing-assistant-context-file',
     );
     name?.setText(file?.basename ?? 'No active note');
+    if (sameFile) {
+      if (this.textarea) this.textarea.disabled = !file;
+      return;
+    }
+
+    if (this.saveTimer !== undefined) clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
+    if (this.file && this.textarea)
+      void this.store.set(this.file.path, this.textarea.value);
+    this.file = file;
     if (this.textarea) {
       this.textarea.disabled = !file;
       this.textarea.value = file ? this.store.get(file.path) : '';
       this.updateCount();
     }
+  }
+
+  fileRenamed(path: string): void {
+    if (this.file?.path !== path && !this.file?.path.startsWith(`${path}/`))
+      return;
+    const name = this.containerEl.querySelector<HTMLElement>(
+      '.inline-writing-assistant-context-file',
+    );
+    name?.setText(this.file.basename);
   }
 
   private updateCount(): void {
@@ -102,6 +122,7 @@ export class DocumentContextView extends ItemView {
   }
 
   private async saveCurrent(): Promise<void> {
+    this.saveTimer = undefined;
     if (this.file && this.textarea)
       await this.store.set(this.file.path, this.textarea.value);
   }

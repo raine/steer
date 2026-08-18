@@ -26,43 +26,100 @@ export interface FillSession {
   blanks: CapturedBlank[];
 }
 
+function addRange(
+  ranges: Array<[number, number]>,
+  from: number,
+  to: number,
+): void {
+  const previous = ranges.at(-1);
+  if (previous?.[1] === from) previous[1] = to;
+  else ranges.push([from, to]);
+}
+
+function containerContent(line: string): string {
+  let content = line;
+  while (true) {
+    const container = /^(?: {0,3}>[ \t]?| {0,3}(?:[-+*]|\d+[.)])[ \t]+)/.exec(
+      content,
+    );
+    if (!container) return content;
+    content = content.slice(container[0].length);
+  }
+}
+
 function excludedRanges(document: string): Array<[number, number]> {
-  const ranges: Array<[number, number]> = [];
+  const blockRanges: Array<[number, number]> = [];
   let offset = 0;
-  let fence: { marker: string; start: number } | undefined;
+  let fence: { character: string; length: number } | undefined;
   let frontmatter =
     document.startsWith('---\n') || document.startsWith('---\r\n');
+
   for (const line of document.split(/(?<=\n)/)) {
     const lineEnd = offset + line.length;
     const bare = line.replace(/\r?\n$/, '');
+    const content = containerContent(bare);
     if (frontmatter) {
-      ranges.push([offset, lineEnd]);
+      addRange(blockRanges, offset, lineEnd);
       if (offset > 0 && /^(?:---|\.\.\.)\s*$/.test(bare)) frontmatter = false;
       offset = lineEnd;
       continue;
     }
-    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(bare);
     if (fence) {
-      ranges.push([offset, lineEnd]);
-      if (
-        fenceMatch?.[1]?.startsWith(fence.marker[0] ?? '') &&
-        fenceMatch[1].length >= fence.marker.length
-      )
-        fence = undefined;
+      addRange(blockRanges, offset, lineEnd);
+      const close = new RegExp(
+        `^\\s*${fence.character}{${fence.length},}\\s*$`,
+      );
+      if (close.test(content)) fence = undefined;
       offset = lineEnd;
       continue;
     }
-    if (fenceMatch?.[1]) {
-      fence = { marker: fenceMatch[1], start: offset };
-      ranges.push([offset, lineEnd]);
-      offset = lineEnd;
-      continue;
-    }
-    for (const match of bare.matchAll(/(`+)([\s\S]*?)\1/g)) {
-      const start = offset + (match.index ?? 0);
-      ranges.push([start, start + match[0].length]);
+    const opening = /^\s*(`{3,}|~{3,})(.*)$/.exec(content);
+    const marker = opening?.[1];
+    const info = opening?.[2] ?? '';
+    if (marker && (marker[0] !== '`' || !info.includes('`'))) {
+      fence = { character: marker[0] ?? '`', length: marker.length };
+      addRange(blockRanges, offset, lineEnd);
     }
     offset = lineEnd;
+  }
+
+  const ranges = [...blockRanges];
+  let cursor = 0;
+  let blockIndex = 0;
+  while (cursor < document.length) {
+    while ((blockRanges[blockIndex]?.[1] ?? Infinity) <= cursor)
+      blockIndex += 1;
+    const block = blockRanges[blockIndex];
+    if (block && cursor >= block[0]) {
+      cursor = block[1];
+      continue;
+    }
+    const opening = document.indexOf('`', cursor);
+    if (opening < 0) break;
+    if (block && opening >= block[0]) {
+      cursor = block[1];
+      continue;
+    }
+    let runEnd = opening + 1;
+    while (document[runEnd] === '`') runEnd += 1;
+    const marker = document.slice(opening, runEnd);
+    const paragraphBreak = /\r?\n[ \t]*\r?\n/.exec(document.slice(runEnd));
+    const paragraphEnd = paragraphBreak
+      ? runEnd + (paragraphBreak.index ?? 0)
+      : document.length;
+    const searchEnd = Math.min(paragraphEnd, block?.[0] ?? document.length);
+    let closing = document.indexOf(marker, runEnd);
+    while (
+      closing >= 0 &&
+      closing < searchEnd &&
+      (document[closing - 1] === '`' ||
+        document[closing + marker.length] === '`')
+    )
+      closing = document.indexOf(marker, closing + marker.length);
+    if (closing >= 0 && closing < searchEnd) {
+      ranges.push([opening, closing + marker.length]);
+      cursor = closing + marker.length;
+    } else cursor = runEnd;
   }
   return ranges;
 }
@@ -133,19 +190,6 @@ export function captureBlanks(
   if (blanks.length === 0)
     invalidBlank('Add at least one {{fill: description}} marker.');
   return { requestId, filePath, editor, document, blanks };
-}
-
-export function planFillChanges(
-  blanks: readonly ParsedBlank[],
-  fills: Readonly<Record<string, string>>,
-): Array<{ from: number; to: number; text: string }> {
-  return [...blanks]
-    .sort((a, b) => b.from - a.from)
-    .map((blank) => ({
-      from: blank.from,
-      to: blank.to,
-      text: fills[blank.id] ?? '',
-    }));
 }
 
 export function applyFills(

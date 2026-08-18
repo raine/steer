@@ -17,16 +17,30 @@ export class DocumentContextStore {
   }
 
   async rename(oldPath: string, newPath: string): Promise<void> {
-    const context = this.settings.documentContexts[oldPath];
-    if (context === undefined || oldPath === newPath) return;
-    this.settings.documentContexts[newPath] = context;
-    delete this.settings.documentContexts[oldPath];
+    if (oldPath === newPath) return;
+    const oldPrefix = `${oldPath}/`;
+    const entries = Object.entries(this.settings.documentContexts).filter(
+      ([path]) => path === oldPath || path.startsWith(oldPrefix),
+    );
+    if (entries.length === 0) return;
+
+    for (const [path, context] of entries) {
+      const target = `${newPath}${path.slice(oldPath.length)}`;
+      if (!(target in this.settings.documentContexts))
+        this.settings.documentContexts[target] = context;
+      delete this.settings.documentContexts[path];
+    }
     await this.save();
   }
 
   async delete(path: string): Promise<void> {
-    if (!(path in this.settings.documentContexts)) return;
-    delete this.settings.documentContexts[path];
+    const prefix = `${path}/`;
+    const matches = Object.keys(this.settings.documentContexts).filter(
+      (candidate) => candidate === path || candidate.startsWith(prefix),
+    );
+    if (matches.length === 0) return;
+    for (const candidate of matches)
+      delete this.settings.documentContexts[candidate];
     await this.save();
   }
 }

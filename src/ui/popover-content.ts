@@ -20,17 +20,24 @@ export class PopoverContent {
         cls: 'inline-writing-assistant-title',
         text: 'Choose an action',
       });
-      const list = dom.createEl('div', {
-        attr: { role: 'listbox', 'aria-label': 'Writing actions' },
-      });
+      const list = this.listbox(
+        dom,
+        'Writing actions',
+        `writing-action-${state.highlighted}`,
+      );
       state.actions.forEach((action, index) =>
-        this.option(list, action.name, index === state.highlighted, () =>
-          this.callbacks.runAction(state.session, action),
+        this.option(
+          list,
+          `writing-action-${index}`,
+          action.name,
+          index === state.highlighted,
+          () => this.callbacks.runAction(state.session, action),
         ),
       );
       if (state.canFill)
         this.option(
           list,
+          `writing-action-${state.actions.length}`,
           'Fill blanks',
           state.highlighted === state.actions.length,
           () => this.callbacks.runFill(state.session),
@@ -39,7 +46,6 @@ export class PopoverContent {
     }
     if (state.type === 'loading') {
       dom.createEl('div', {
-        attr: { 'aria-live': 'polite' },
         text:
           state.action === 'fill'
             ? 'Preparing blank fills...'
@@ -50,7 +56,6 @@ export class PopoverContent {
     if (state.type === 'error') {
       dom.createEl('div', {
         cls: 'inline-writing-assistant-error',
-        attr: { 'aria-live': 'polite' },
         text: state.error.message,
       });
       dom
@@ -63,12 +68,15 @@ export class PopoverContent {
         cls: 'inline-writing-assistant-title',
         text: 'Choose a suggestion',
       });
-      const list = dom.createEl('div', {
-        attr: { role: 'listbox', 'aria-label': 'Suggestions' },
-      });
+      const list = this.listbox(
+        dom,
+        'Suggestions',
+        `writing-suggestion-${state.highlighted}`,
+      );
       state.suggestions.forEach((suggestion, index) =>
         this.option(
           list,
+          `writing-suggestion-${index}`,
           `${index + 1}. ${suggestion}`,
           index === state.highlighted,
           () => this.callbacks.acceptSuggestion(state.session, suggestion),
@@ -147,8 +155,24 @@ export class PopoverContent {
     } else this.callbacks.runFill(state.session);
   }
 
+  private listbox(
+    parent: HTMLElement,
+    label: string,
+    activeId: string,
+  ): HTMLElement {
+    return parent.createEl('div', {
+      attr: {
+        role: 'listbox',
+        tabindex: '0',
+        'aria-label': label,
+        'aria-activedescendant': activeId,
+      },
+    });
+  }
+
   private option(
     parent: HTMLElement,
+    id: string,
     text: string,
     selected: boolean,
     choose: () => void,
@@ -156,8 +180,10 @@ export class PopoverContent {
     const button = parent.createEl('button', {
       text,
       attr: {
+        id,
         type: 'button',
         role: 'option',
+        tabindex: '-1',
         'aria-selected': String(selected),
       },
     });
@@ -168,14 +194,16 @@ export class PopoverContent {
   private trapFocus(event: KeyboardEvent, dom: HTMLElement): void {
     const focusable = [
       ...dom.querySelectorAll<HTMLElement>(
-        'button, textarea, [tabindex]:not([tabindex="-1"])',
+        'button:not([tabindex="-1"]), textarea, [tabindex]:not([tabindex="-1"])',
       ),
     ];
     if (focusable.length === 0) {
       event.preventDefault();
       return;
     }
-    const current = focusable.indexOf(document.activeElement as HTMLElement);
+    const current = focusable.indexOf(
+      dom.ownerDocument.activeElement as HTMLElement,
+    );
     const next = event.shiftKey
       ? current <= 0
         ? focusable.length - 1

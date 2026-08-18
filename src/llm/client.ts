@@ -16,7 +16,7 @@ export interface TransportRequest {
 
 export interface TransportResponse {
   status: number;
-  json: unknown;
+  body: string;
 }
 
 export type LlmTransport = (
@@ -82,7 +82,16 @@ export class OpenAICompatibleClient {
           message: messageForHttpStatus(response.status),
         });
       }
-      return extractOpenAIContent(response.json);
+      let body: unknown;
+      try {
+        body = JSON.parse(response.body) as unknown;
+      } catch {
+        throw new AssistantFailure({
+          kind: 'parse',
+          message: 'The endpoint returned invalid JSON.',
+        });
+      }
+      return extractOpenAIContent(body);
     } catch (error) {
       throw new AssistantFailure(toAssistantError(error));
     } finally {

@@ -6,7 +6,7 @@ requires a preview choice or acceptance.
 
 ## Development proxy setup
 
-The development defaults use `http://127.0.0.1:18765` with
+The development defaults use `http://127.0.0.1:1234` with
 `/v1/chat/completions`. Configure a model exposed by the proxy in plugin
 settings, then use **Test connection**. The model remains empty by default
 because available model IDs vary by server.

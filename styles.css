@@ -79,8 +79,18 @@
   margin-block-end: var(--size-4-3);
 }
 
-.inline-writing-assistant-popover > button {
+.inline-writing-assistant-popover-body > button {
   margin-inline-end: var(--size-4-2);
+}
+
+.inline-writing-assistant-live-region {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .inline-writing-assistant-context-view {
@@ -99,18 +109,13 @@
   text-align: end;
 }
 
-@media (max-width: 600px) {
-  .inline-writing-assistant-popover {
-    border-radius: var(--radius-l) var(--radius-l) 0 0;
-    bottom: 0;
-    box-sizing: border-box;
-    left: 0;
-    max-height: 70vh;
-    max-width: none;
-    position: fixed;
-    right: 0;
-    width: 100vw;
-  }
+.inline-writing-assistant-popover.is-narrow {
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  box-sizing: border-box;
+  max-height: 70vh;
+  max-width: none;
+  min-width: 0;
+  width: calc(var(--inline-writing-assistant-pane-width) - 1rem);
 }
 
 @media (prefers-reduced-motion: reduce) {

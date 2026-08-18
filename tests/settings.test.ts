@@ -81,4 +81,20 @@ describe('migrateSettings', () => {
       { id: 'id-2', name: 'Two', prompt: 'Third' },
     ]);
   });
+
+  it('deduplicates generated IDs even when the generator repeats', () => {
+    const migrated = migrateSettings(
+      {
+        actions: [
+          { name: 'One', prompt: 'First' },
+          { name: 'Two', prompt: 'Second' },
+        ],
+      },
+      () => 'generated',
+    );
+    expect(migrated.actions.map((action) => action.id)).toEqual([
+      'generated',
+      'generated-2',
+    ]);
+  });
 });

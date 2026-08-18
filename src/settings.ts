@@ -11,7 +11,7 @@ export const MAX_SURROUNDING_CHARS = 20_000;
 export const DEFAULT_SETTINGS: PluginSettings = {
   version: SETTINGS_VERSION,
   llm: {
-    baseUrl: 'http://127.0.0.1:18765',
+    baseUrl: 'http://127.0.0.1:1234',
     endpoint: '/v1/chat/completions',
     model: '',
     apiKey: '',
@@ -64,7 +64,13 @@ function migrateActions(value: unknown, makeId: () => string): UserAction[] {
       return [];
     const candidateId =
       typeof candidate.id === 'string' ? candidate.id.trim() : '';
-    const id = candidateId && !ids.has(candidateId) ? candidateId : makeId();
+    let id = candidateId;
+    if (!id || ids.has(id)) {
+      const generated = makeId().trim() || 'action';
+      id = generated;
+      let suffix = 2;
+      while (ids.has(id)) id = `${generated}-${suffix++}`;
+    }
     ids.add(id);
     return [{ id, name, prompt }];
   });

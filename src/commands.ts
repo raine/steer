@@ -27,15 +27,26 @@ export class AssistantRuntime {
       ),
     );
     this.plugin.registerEvent(
-      this.plugin.app.workspace.on('active-leaf-change', () => {
-        this.assistant.fileChanged();
+      this.plugin.app.workspace.on('file-open', (file) => {
+        this.assistant.fileChanged(file?.path ?? null);
         this.bindContextViews();
       }),
+    );
+    this.plugin.registerEvent(
+      this.plugin.app.workspace.on('active-leaf-change', () =>
+        this.bindContextViews(),
+      ),
     );
     this.plugin.registerEvent(
       this.plugin.app.vault.on('rename', (file, oldPath) => {
         void this.contexts.rename(oldPath, file.path);
         this.assistant.renamePath(oldPath, file.path);
+        for (const leaf of this.plugin.app.workspace.getLeavesOfType(
+          CONTEXT_VIEW_TYPE,
+        )) {
+          const view = leaf.view;
+          if (view instanceof DocumentContextView) view.fileRenamed(file.path);
+        }
       }),
     );
     this.plugin.registerEvent(
@@ -143,15 +154,15 @@ export class AssistantRuntime {
   }
 
   private async openContextView(): Promise<void> {
-    let leaf = this.plugin.app.workspace.getLeavesOfType(CONTEXT_VIEW_TYPE)[0];
-    if (!leaf) {
-      leaf = this.plugin.app.workspace.getRightLeaf(false) ?? undefined;
-      await leaf?.setViewState({ type: CONTEXT_VIEW_TYPE, active: true });
-    }
-    if (leaf) {
-      await this.plugin.app.workspace.revealLeaf(leaf);
-      this.bindContextView(leaf);
-    }
+    const leaf =
+      this.plugin.app.workspace.getLeavesOfType(CONTEXT_VIEW_TYPE)[0] ??
+      (await this.plugin.app.workspace.ensureSideLeaf(
+        CONTEXT_VIEW_TYPE,
+        'right',
+        { active: true, reveal: true },
+      ));
+    await this.plugin.app.workspace.revealLeaf(leaf);
+    this.bindContextView(leaf);
   }
 
   private bindContextViews(): void {

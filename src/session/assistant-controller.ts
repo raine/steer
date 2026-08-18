@@ -42,7 +42,8 @@ export class AssistantController {
   ) {
     this.popover = new AssistantPopover(
       {
-        openChip: (view) => this.handleChip(view),
+        selectionStable: (view) => this.selectionStable(view),
+        openChip: (view) => this.openChip(view),
         runAction: (session, action) => void this.runAction(session, action),
         runFill: (session) => void this.runFill(session),
         acceptSuggestion: (session, suggestion) =>
@@ -66,8 +67,9 @@ export class AssistantController {
     this.popover.close();
   }
 
-  fileChanged(): void {
-    this.requests.next();
+  fileChanged(filePath: string | null): void {
+    const state = this.popover.state();
+    if (state.type === 'closed' || state.session.filePath === filePath) return;
     this.popover.close();
   }
 
@@ -84,31 +86,58 @@ export class AssistantController {
   }
 
   openSelection(editor: Editor, filePath: string, suggest = false): void {
-    const session = captureSelection(editor, filePath, this.requests.next());
-    if (suggest)
-      void this.runAction(session, { ...SUGGEST_ALTERNATIVES_ACTION });
-    else this.showActions(session);
+    try {
+      const session = captureSelection(editor, filePath, this.requests.next());
+      if (suggest)
+        void this.runAction(session, { ...SUGGEST_ALTERNATIVES_ACTION });
+      else this.showActions(session);
+    } catch (error) {
+      new Notice(toAssistantError(error).message);
+    }
   }
 
   fill(editor: Editor, filePath: string): void {
-    void this.runFill(captureBlanks(editor, filePath, this.requests.next()));
+    try {
+      void this.runFill(captureBlanks(editor, filePath, this.requests.next()));
+    } catch (error) {
+      new Notice(toAssistantError(error).message);
+    }
   }
 
-  private handleChip(view: EditorView): void {
-    const active = this.host.app.workspace.getActiveViewOfType(MarkdownView);
-    if (!active?.file || !active.editor.somethingSelected()) return;
-    const from = active.editor.posToOffset(active.editor.getCursor('from'));
-    const to = active.editor.posToOffset(active.editor.getCursor('to'));
-    if (!this.popover.viewMatches(view, active.editor.getValue(), from, to))
-      return;
+  private selectionStable(view: EditorView): void {
     const current = this.popover.state();
+    if (current.type !== 'closed' && current.type !== 'chip') return;
+    const active = this.activeSelection(view);
+    if (!active) return;
     const session = captureSelection(
       active.editor,
-      active.file.path,
+      active.filePath,
+      this.requests.current(),
+    );
+    this.popover.show(view, { type: 'chip', session });
+  }
+
+  private openChip(view: EditorView): void {
+    const active = this.activeSelection(view);
+    if (!active) return;
+    const session = captureSelection(
+      active.editor,
+      active.filePath,
       this.requests.next(),
     );
-    if (current.type === 'chip') this.showActions(session);
-    else this.popover.show(view, { type: 'chip', session });
+    this.showActions(session);
+  }
+
+  private activeSelection(
+    view: EditorView,
+  ): { editor: Editor; filePath: string } | null {
+    const active = this.host.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!active?.file || !active.editor.somethingSelected()) return null;
+    const from = active.editor.posToOffset(active.editor.getCursor('from'));
+    const to = active.editor.posToOffset(active.editor.getCursor('to'));
+    return this.popover.viewMatches(view, active.editor.getValue(), from, to)
+      ? { editor: active.editor, filePath: active.file.path }
+      : null;
   }
 
   private showActions(session: SelectionSession): void {
@@ -180,10 +209,16 @@ export class AssistantController {
 
   private async runFill(source: SelectionSession | FillSession): Promise<void> {
     const operationId = this.requests.next();
-    const session =
-      'blanks' in source
-        ? source
-        : captureBlanks(source.editor, source.filePath, operationId);
+    let session: FillSession;
+    try {
+      session =
+        'blanks' in source
+          ? source
+          : captureBlanks(source.editor, source.filePath, operationId);
+    } catch (error) {
+      new Notice(toAssistantError(error).message);
+      return;
+    }
     session.requestId = operationId;
     const hasContext = Boolean(this.contexts.get(session.filePath));
     if (

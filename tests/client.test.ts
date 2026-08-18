@@ -14,7 +14,9 @@ describe('OpenAICompatibleClient', () => {
   it('sends a compatible request and extracts content', async () => {
     const transport = vi.fn<LlmTransport>().mockResolvedValue({
       status: 200,
-      json: { choices: [{ message: { content: '{"suggestions":["one"]}' } }] },
+      body: JSON.stringify({
+        choices: [{ message: { content: '{"suggestions":["one"]}' } }],
+      }),
     });
     await expect(
       new OpenAICompatibleClient(settings, transport).complete(messages),
@@ -31,7 +33,7 @@ describe('OpenAICompatibleClient', () => {
   it('omits authorization when no key is configured', async () => {
     const transport = vi.fn<LlmTransport>().mockResolvedValue({
       status: 200,
-      json: { choices: [{ message: { content: 'ok' } }] },
+      body: JSON.stringify({ choices: [{ message: { content: 'ok' } }] }),
     });
     await new OpenAICompatibleClient(
       { ...settings, apiKey: '' },
@@ -47,7 +49,8 @@ describe('OpenAICompatibleClient', () => {
     [404, 'Check the endpoint path and model name.'],
     [500, 'The endpoint returned HTTP 500.'],
   ])('maps HTTP errors', async (status, message) => {
-    const transport: LlmTransport = () => Promise.resolve({ status, json: {} });
+    const transport: LlmTransport = () =>
+      Promise.resolve({ status, body: 'not necessarily JSON' });
     await expect(
       new OpenAICompatibleClient(settings, transport).complete(messages),
     ).rejects.toMatchObject({
@@ -63,10 +66,20 @@ describe('OpenAICompatibleClient', () => {
     ],
   ])('rejects incomplete response shapes', async (json, message) => {
     const transport: LlmTransport = () =>
-      Promise.resolve({ status: 200, json });
+      Promise.resolve({ status: 200, body: JSON.stringify(json) });
     await expect(
       new OpenAICompatibleClient(settings, transport).complete(messages),
     ).rejects.toThrow(message);
+  });
+
+  it('classifies invalid success JSON as a parse error', async () => {
+    const transport: LlmTransport = () =>
+      Promise.resolve({ status: 200, body: '<html>not JSON</html>' });
+    await expect(
+      new OpenAICompatibleClient(settings, transport).complete(messages),
+    ).rejects.toMatchObject({
+      detail: { kind: 'parse', message: 'The endpoint returned invalid JSON.' },
+    });
   });
 
   it('normalizes network failures', async () => {

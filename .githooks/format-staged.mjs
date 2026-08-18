@@ -54,13 +54,13 @@ mkdirSync(tmpTree, { recursive: true });
 copyFileSync(git('rev-parse', '--git-path', 'index'), tmpIndex);
 
 const originals = new Map();
-const lsOut = execFileSync('git', ['ls-files', '-s', '--', ...targets], {
+const lsOut = execFileSync('git', ['ls-files', '-s', '-z', '--', ...targets], {
   encoding: 'utf8',
 });
-for (const line of lsOut.split('\n').filter(Boolean)) {
-  const tab = line.indexOf('\t');
-  const [mode, sha] = line.slice(0, tab).split(' ');
-  const path = line.slice(tab + 1);
+for (const record of lsOut.split('\0').filter(Boolean)) {
+  const tab = record.indexOf('\t');
+  const [mode, sha] = record.slice(0, tab).split(' ');
+  const path = record.slice(tab + 1);
   if (mode && sha) originals.set(path, { mode, sha });
 }
 

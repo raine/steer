@@ -25,7 +25,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       .setDesc('HTTP or HTTPS URL for an OpenAI-compatible server.')
       .addText((text) =>
         text
-          .setPlaceholder('http://127.0.0.1:18765')
+          .setPlaceholder('http://127.0.0.1:1234')
           .setValue(this.plugin.settings.llm.baseUrl)
           .onChange(async (value) => {
             this.plugin.settings.llm.baseUrl = value.trim();

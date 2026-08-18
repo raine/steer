@@ -9,5 +9,5 @@ export const obsidianTransport: LlmTransport = async (request) => {
     body: request.body,
     throw: false,
   });
-  return { status: response.status, json: response.json };
+  return { status: response.status, body: response.text };
 };

@@ -1,6 +1,7 @@
 import { Plugin } from 'obsidian';
 import { AssistantRuntime } from './commands';
 import { DocumentContextStore } from './context/store';
+import { SerializedWriter } from './persistence/serialized-writer';
 import { DEFAULT_SETTINGS, migrateSettings } from './settings';
 import { InlineWritingAssistantSettingTab } from './settings-tab';
 import type { PluginSettings } from './types';
@@ -8,6 +9,9 @@ import type { PluginSettings } from './types';
 export default class InlineWritingAssistantPlugin extends Plugin {
   override settings: PluginSettings = structuredClone(DEFAULT_SETTINGS);
   private runtime: AssistantRuntime | undefined;
+  private readonly settingsWriter = new SerializedWriter<PluginSettings>(
+    (settings) => this.saveData(settings),
+  );
 
   override async onload(): Promise<void> {
     this.settings = migrateSettings(await this.loadData());
@@ -25,6 +29,6 @@ export default class InlineWritingAssistantPlugin extends Plugin {
   }
 
   async saveSettings(): Promise<void> {
-    await this.saveData(this.settings);
+    await this.settingsWriter.enqueue(structuredClone(this.settings));
   }
 }

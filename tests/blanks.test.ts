@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Editor, EditorPosition } from 'obsidian';
-import {
-  applyFills,
-  captureBlanks,
-  parseBlanks,
-  planFillChanges,
-} from '../src/editor/blanks';
+import { applyFills, captureBlanks, parseBlanks } from '../src/editor/blanks';
 import { parseFills } from '../src/llm/fills';
 
 function offsetPosition(document: string, offset: number): EditorPosition {
@@ -51,8 +46,29 @@ describe('parseBlanks', () => {
 
   it('excludes frontmatter, fenced code, and inline code', () => {
     const document =
-      '---\nx: {{fill: yaml}}\n---\n`{{fill: inline}}`\n```md\n{{fill: fence}}\n```\n{{fill: real}}';
+      '---\nx: {{fill: yaml}}\n---\n`{{fill: inline}}`\n`` code\n{{fill: multiline inline}} ``\n```md\n{{fill: fence}}\n```\n{{fill: real}}';
     expect(parseBlanks(document).map((blank) => blank.label)).toEqual(['real']);
+  });
+
+  it('does not treat a fence-like line with trailing text as a close', () => {
+    const document =
+      '```md\n``` still code\n{{fill: also code}}\n```\n{{fill: real}}';
+    expect(parseBlanks(document).map((blank) => blank.label)).toEqual(['real']);
+  });
+
+  it('excludes fences inside blockquotes and list indentation', () => {
+    const document =
+      '> ~~~\n> {{fill: quote code}}\n> ~~~\n- item\n\n    ~~~\n    {{fill: list code}}\n    ~~~\n{{fill: real}}';
+    expect(parseBlanks(document).map((blank) => blank.label)).toEqual(['real']);
+  });
+
+  it('does not pair unmatched backticks across paragraphs', () => {
+    const document =
+      'A stray ` delimiter\n\n{{fill: first}}\n\nUse the `code` value.\n\n{{fill: second}}';
+    expect(parseBlanks(document).map((blank) => blank.label)).toEqual([
+      'first',
+      'second',
+    ]);
   });
 
   it.each([
@@ -89,13 +105,6 @@ describe('fill response and application', () => {
       '```json\n{"fills":{"b1":"X","b2":"Y"}}\n```',
     ])
       expect(() => parseFills(content, blanks)).toThrow();
-  });
-
-  it('plans edits from the end without including scaffold text', () => {
-    expect(planFillChanges(blanks, { b1: 'X', b2: 'Y' })).toEqual([
-      { from: 18, to: 31, text: 'Y' },
-      { from: 2, to: 15, text: 'X' },
-    ]);
   });
 
   it('applies all fills in one transaction', () => {

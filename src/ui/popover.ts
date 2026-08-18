@@ -7,11 +7,12 @@ import type {
   TooltipView,
   ViewUpdate,
 } from '@codemirror/view';
-import type { AssistantError } from '../llm/errors';
-import type { SelectionSession } from '../editor/selection';
 import type { FillSession } from '../editor/blanks';
+import type { SelectionSession } from '../editor/selection';
+import type { AssistantError } from '../llm/errors';
 import type { UserAction } from '../types';
 import { PopoverContent } from './popover-content';
+import { createAssistantTooltip } from './popover-tooltip';
 
 export type PopoverState =
   | { type: 'closed' }
@@ -53,6 +54,7 @@ export type PopoverState =
     };
 
 export interface PopoverCallbacks {
+  selectionStable(view: EditorView): void;
   openChip(view: EditorView): void;
   runAction(session: SelectionSession, action: UserAction): void;
   runFill(session: SelectionSession | FillSession): void;
@@ -72,6 +74,10 @@ export class AssistantPopover {
   private readonly setState = StateEffect.define<PopoverState>();
   private readonly field: StateField<PopoverState>;
   private readonly content: PopoverContent;
+  private readonly chipTooltipFactory = (view: EditorView): TooltipView =>
+    this.createPopoverTooltip(view);
+  private readonly dialogTooltipFactory = (view: EditorView): TooltipView =>
+    this.createPopoverTooltip(view);
 
   constructor(
     private readonly callbacks: PopoverCallbacks,
@@ -80,9 +86,7 @@ export class AssistantPopover {
     this.content = new PopoverContent(
       callbacks,
       () => this.close(true),
-      (state) => {
-        this.showForSession(state);
-      },
+      (state) => this.showForSession(state),
     );
     this.field = StateField.define<PopoverState>({
       create: () => ({ type: 'closed' }),
@@ -114,13 +118,40 @@ export class AssistantPopover {
       update: ViewUpdate,
     ): boolean => {
       if (update.focusChanged && view.hasFocus) this.lastFocusedView = view;
-      if (!update.selectionSet && !update.docChanged) return false;
+      const state = this.stateFor(view);
+      if (update.docChanged && state.type !== 'closed') {
+        queueMicrotask(() => {
+          if (
+            this.currentView === view &&
+            this.stateFor(view).type !== 'closed'
+          )
+            this.close();
+        });
+        return false;
+      }
+      if (!update.selectionSet) return false;
       const range = update.state.selection.main;
+      if (
+        state.type !== 'closed' &&
+        state.type !== 'chip' &&
+        'from' in state.session &&
+        (range.from !== state.session.editor.posToOffset(state.session.from) ||
+          range.to !== state.session.editor.posToOffset(state.session.to))
+      )
+        queueMicrotask(() => {
+          if (this.currentView === view && this.stateFor(view) === state)
+            this.close();
+        });
       if (!range.empty && this.getChipEnabled()) return true;
-      if (this.stateFor(view).type === 'chip') this.close();
+      if (state.type === 'chip')
+        queueMicrotask(() => {
+          if (this.currentView === view && this.stateFor(view).type === 'chip')
+            this.close();
+        });
       return false;
     };
-    const openChip = (view: EditorView): void => this.callbacks.openChip(view);
+    const selectionStable = (view: EditorView): void =>
+      this.callbacks.selectionStable(view);
     return [
       this.field,
       ViewPlugin.fromClass(
@@ -130,9 +161,16 @@ export class AssistantPopover {
             addView(view);
           }
           update(update: ViewUpdate): void {
-            if (this.timer !== undefined) clearTimeout(this.timer);
+            if (
+              this.timer !== undefined &&
+              (update.selectionSet || update.docChanged)
+            )
+              clearTimeout(this.timer);
             if (selectionChanged(this.view, update))
-              this.timer = setTimeout(() => openChip(this.view), 250);
+              this.timer = setTimeout(() => {
+                this.timer = undefined;
+                selectionStable(this.view);
+              }, 250);
           }
           destroy(): void {
             if (this.timer !== undefined) clearTimeout(this.timer);
@@ -172,16 +210,25 @@ export class AssistantPopover {
       ? session.editor.posToOffset(session.from)
       : (session.blanks[0]?.from ?? 0);
     const to = isSelection ? session.editor.posToOffset(session.to) : from;
-    const matches = (candidate: EditorView): boolean =>
-      isSelection
-        ? this.viewMatches(candidate, session.editor.getValue(), from, to)
-        : candidate.state.doc.toString() === session.editor.getValue();
+    const documentMatches = (candidate: EditorView): boolean =>
+      candidate.state.doc.toString() === session.editor.getValue();
+    const selectionMatches = (candidate: EditorView): boolean =>
+      documentMatches(candidate) &&
+      (!isSelection ||
+        (candidate.state.selection.main.from === from &&
+          candidate.state.selection.main.to === to));
     const view =
-      (this.lastFocusedView && matches(this.lastFocusedView)
+      (this.currentView && documentMatches(this.currentView)
+        ? this.currentView
+        : undefined) ??
+      (this.lastFocusedView && selectionMatches(this.lastFocusedView)
         ? this.lastFocusedView
         : undefined) ??
-      [...this.views].find(matches) ??
-      this.currentView;
+      [...this.views].find(selectionMatches) ??
+      (this.lastFocusedView && documentMatches(this.lastFocusedView)
+        ? this.lastFocusedView
+        : undefined) ??
+      [...this.views].find(documentMatches);
     if (!view) return false;
     this.show(view, state);
     return true;
@@ -189,10 +236,11 @@ export class AssistantPopover {
 
   close(focusEditor = false): void {
     const view = this.currentView;
-    if (view) view.dispatch({ effects: this.setState.of({ type: 'closed' }) });
+    if (!view || this.stateFor(view).type === 'closed') return;
+    view.dispatch({ effects: this.setState.of({ type: 'closed' }) });
     this.currentView = null;
     this.callbacks.closed();
-    if (focusEditor) view?.focus();
+    if (focusEditor) view.focus();
   }
 
   state(): PopoverState {
@@ -203,8 +251,10 @@ export class AssistantPopover {
 
   renamePath(oldPath: string, newPath: string): void {
     const state = this.state();
-    if (state.type !== 'closed' && state.session.filePath === oldPath)
-      state.session.filePath = newPath;
+    if (state.type === 'closed') return;
+    if (state.session.filePath === oldPath) state.session.filePath = newPath;
+    else if (state.session.filePath.startsWith(`${oldPath}/`))
+      state.session.filePath = `${newPath}${state.session.filePath.slice(oldPath.length)}`;
   }
 
   private stateFor(view: EditorView): PopoverState {
@@ -218,46 +268,26 @@ export class AssistantPopover {
       'to' in session
         ? session.editor.posToOffset(session.to)
         : (session.blanks[0]?.from ?? 0);
+    const narrow = (this.currentView?.dom.clientWidth ?? Infinity) <= 600;
     return {
-      pos,
-      above: state.type === 'chip',
-      strictSide: false,
-      create: (view) => this.createTooltip(view, state),
+      pos: Math.max(0, pos),
+      above: state.type === 'chip' || narrow,
+      strictSide: state.type !== 'chip' && narrow,
+      clip: state.type === 'chip',
+      create:
+        state.type === 'chip'
+          ? this.chipTooltipFactory
+          : this.dialogTooltipFactory,
     };
   }
 
-  private createTooltip(
-    view: EditorView,
-    state: Exclude<PopoverState, { type: 'closed' }>,
-  ): TooltipView {
-    const dom = document.createElement('div');
-    if (state.type === 'chip') {
-      dom.className = 'inline-writing-assistant-chip-wrap';
-      const button = dom.createEl('button', {
-        cls: 'inline-writing-assistant-chip',
-        text: 'Write',
-        attr: { type: 'button', 'aria-label': 'Open writing assistant' },
-      });
-      button.addEventListener('click', () => this.callbacks.openChip(view));
-      return { dom };
-    }
-
-    dom.className = 'inline-writing-assistant-popover';
-    dom.setAttribute('role', 'dialog');
-    dom.setAttribute('aria-label', 'Inline writing assistant');
-    dom.tabIndex = -1;
-    dom
-      .createEl('button', {
-        cls: 'inline-writing-assistant-close',
-        text: 'Close',
-        attr: { type: 'button', 'aria-label': 'Close writing assistant' },
-      })
-      .addEventListener('click', () => this.close(true));
-    this.content.render(dom, state);
-    dom.addEventListener('keydown', (event) =>
-      this.content.keydown(event, state, dom),
-    );
-    queueMicrotask(() => dom.focus());
-    return { dom };
+  private createPopoverTooltip(view: EditorView): TooltipView {
+    return createAssistantTooltip(view, {
+      getState: () => this.stateFor(view),
+      openChip: () => this.callbacks.openChip(view),
+      close: () => this.close(true),
+      renderContent: (dom, state) => this.content.render(dom, state),
+      keydown: (event, state, dom) => this.content.keydown(event, state, dom),
+    });
   }
 }
