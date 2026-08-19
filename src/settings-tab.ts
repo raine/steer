@@ -1,6 +1,7 @@
 import { Notice, PluginSettingTab, Setting } from 'obsidian';
 import type { App } from 'obsidian';
 import type InlineWritingAssistantPlugin from './main';
+import type { ReasoningEffort } from './types';
 import { OpenAICompatibleClient } from './llm/client';
 import { toAssistantError } from './llm/errors';
 import { obsidianTransport } from './llm/obsidian-transport';
@@ -54,6 +55,25 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
           .setValue(this.plugin.settings.llm.model)
           .onChange(async (value) => {
             this.plugin.settings.llm.model = value.trim();
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(this.containerEl)
+      .setName('Reasoning effort')
+      .setDesc('Sent as reasoning_effort with each assistant request.')
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOption('', 'Endpoint default')
+          .addOption('none', 'None')
+          .addOption('low', 'Low')
+          .addOption('medium', 'Medium')
+          .addOption('high', 'High')
+          .addOption('xhigh', 'Extra high')
+          .addOption('max', 'Maximum')
+          .setValue(this.plugin.settings.llm.reasoningEffort)
+          .onChange(async (value) => {
+            this.plugin.settings.llm.reasoningEffort = value as ReasoningEffort;
             await this.plugin.saveSettings();
           }),
       );

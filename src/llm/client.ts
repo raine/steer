@@ -65,13 +65,21 @@ export class OpenAICompatibleClient {
       }, this.timeoutMs);
     });
 
+    const requestBody: {
+      model: string;
+      messages: readonly ChatMessage[];
+      reasoning_effort?: string;
+    } = { model: this.settings.model.trim(), messages };
+    if (this.settings.reasoningEffort)
+      requestBody.reasoning_effort = this.settings.reasoningEffort;
+
     try {
       const response = await Promise.race([
         this.transport({
           url: endpoint.url,
           method: 'POST',
           headers,
-          body: JSON.stringify({ model: this.settings.model.trim(), messages }),
+          body: JSON.stringify(requestBody),
         }),
         timeoutPromise,
       ]);

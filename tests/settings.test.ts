@@ -6,12 +6,13 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 3,
+      version: 4,
       llm: {
         baseUrl: DEFAULT_SETTINGS.llm.baseUrl,
         endpoint: '/v1/chat/completions',
         model: 'local',
         apiKey: '',
+        reasoningEffort: '',
       },
       defaults: DEFAULT_SETTINGS.defaults,
       ui: DEFAULT_SETTINGS.ui,
@@ -38,6 +39,17 @@ describe('migrateSettings', () => {
     ]);
     expect(migrated.documentContexts).toEqual({ 'note.md': 'context' });
     expect(migrated.conversationContexts).toEqual({});
+  });
+
+  it('accepts supported effort values and discards invalid ones', () => {
+    expect(
+      migrateSettings({ llm: { reasoningEffort: 'xhigh' } }).llm
+        .reasoningEffort,
+    ).toBe('xhigh');
+    expect(
+      migrateSettings({ llm: { reasoningEffort: 'extreme' } }).llm
+        .reasoningEffort,
+    ).toBe('');
   });
 
   it('restores malformed endpoint configuration', () => {

@@ -243,12 +243,13 @@ interface UserAction {
 }
 
 interface PluginSettings {
-  version: 1;
+  version: 4;
   llm: {
     baseUrl: string;
     endpoint: string;
     model: string;
     apiKey: string;
+    reasoningEffort: '' | 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
   };
   defaults: {
     suggestionCount: number;
@@ -268,6 +269,7 @@ baseUrl: http://127.0.0.1:1234
 endpoint: /v1/chat/completions
 model: empty
 apiKey: empty
+reasoningEffort: empty (endpoint default)
 suggestionCount: 3
 showSelectionChip: true
 ```
@@ -276,6 +278,7 @@ Use an explicit migration function rather than shallow `Object.assign`. It must:
 
 - restore missing nested defaults
 - clamp suggestion count to 1 through 5
+- validate reasoning effort against supported values
 - validate action names and prompts
 - generate IDs for actions that lack them
 - discard malformed stored values

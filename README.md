@@ -16,6 +16,7 @@ The request is a non-streaming OpenAI chat completions request:
 ```json
 {
   "model": "configured-model",
+  "reasoning_effort": "high",
   "messages": [
     { "role": "system", "content": "..." },
     { "role": "user", "content": "..." }
@@ -24,9 +25,11 @@ The request is a non-streaming OpenAI chat completions request:
 ```
 
 Any generic OpenAI-compatible server can be used by changing the HTTP or HTTPS
-base URL, endpoint, model, and optional API key. Requests do not use streaming,
-provider SDKs, `n`, or provider-specific response-format fields. Authorization
-is omitted when the API key is empty.
+base URL, endpoint, model, and optional API key. Reasoning effort supports
+`none`, `low`, `medium`, `high`, `xhigh`, and `max`; **Endpoint default** omits
+`reasoning_effort`. Requests do not use streaming, provider SDKs, `n`, or
+provider-specific response-format fields. Authorization is omitted when the API
+key is empty.
 
 ## Using the assistant
 

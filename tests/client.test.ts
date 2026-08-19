@@ -7,6 +7,7 @@ const settings = {
   endpoint: '/v1/chat/completions',
   model: 'test-model',
   apiKey: 'secret',
+  reasoningEffort: 'high' as const,
 };
 const messages = [{ role: 'user' as const, content: 'fixed test' }];
 
@@ -27,6 +28,7 @@ describe('OpenAICompatibleClient', () => {
     expect(JSON.parse(request?.body ?? '')).toEqual({
       model: 'test-model',
       messages,
+      reasoning_effort: 'high',
     });
   });
 
@@ -36,12 +38,15 @@ describe('OpenAICompatibleClient', () => {
       body: JSON.stringify({ choices: [{ message: { content: 'ok' } }] }),
     });
     await new OpenAICompatibleClient(
-      { ...settings, apiKey: '' },
+      { ...settings, apiKey: '', reasoningEffort: '' },
       transport,
     ).complete(messages);
     expect(transport.mock.calls[0]?.[0].headers).not.toHaveProperty(
       'Authorization',
     );
+    expect(
+      JSON.parse(transport.mock.calls[0]?.[0].body ?? ''),
+    ).not.toHaveProperty('reasoning_effort');
   });
 
   it.each([

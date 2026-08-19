@@ -1,9 +1,9 @@
 import { STARTER_ACTIONS } from './actions/builtins';
 import { validateAndJoinEndpoint } from './llm/endpoint';
 import type { LoadedConversation } from './context/conversation';
-import type { PluginSettings, UserAction } from './types';
+import type { PluginSettings, ReasoningEffort, UserAction } from './types';
 
-export const SETTINGS_VERSION = 3 as const;
+export const SETTINGS_VERSION = 4 as const;
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
 
@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
     endpoint: '/v1/chat/completions',
     model: '',
     apiKey: '',
+    reasoningEffort: '',
   },
   defaults: {
     suggestionCount: 3,
@@ -42,6 +43,13 @@ function boundedInteger(
 ): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function reasoningEffortValue(value: unknown): ReasoningEffort {
+  return typeof value === 'string' &&
+    ['', 'none', 'low', 'medium', 'high', 'xhigh', 'max'].includes(value)
+    ? (value as ReasoningEffort)
+    : DEFAULT_SETTINGS.llm.reasoningEffort;
 }
 
 function defaultId(): string {
@@ -143,6 +151,7 @@ export function migrateSettings(
       endpoint,
       model: stringValue(llm.model, DEFAULT_SETTINGS.llm.model).trim(),
       apiKey: stringValue(llm.apiKey, DEFAULT_SETTINGS.llm.apiKey),
+      reasoningEffort: reasoningEffortValue(llm.reasoningEffort),
     },
     defaults: {
       suggestionCount: boundedInteger(

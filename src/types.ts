@@ -6,13 +6,23 @@ export interface UserAction {
   prompt: string;
 }
 
+export type ReasoningEffort =
+  | ''
+  | 'none'
+  | 'low'
+  | 'medium'
+  | 'high'
+  | 'xhigh'
+  | 'max';
+
 export interface PluginSettings {
-  version: 3;
+  version: 4;
   llm: {
     baseUrl: string;
     endpoint: string;
     model: string;
     apiKey: string;
+    reasoningEffort: ReasoningEffort;
   };
   defaults: {
     suggestionCount: number;
