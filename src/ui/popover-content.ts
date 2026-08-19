@@ -78,7 +78,9 @@ export class PopoverContent {
       const list = this.listbox(
         dom,
         'Suggestions',
-        `writing-suggestion-${state.highlighted}`,
+        state.highlighted >= 0
+          ? `writing-suggestion-${state.highlighted}`
+          : undefined,
       );
       state.suggestions.forEach((suggestion, index) =>
         this.option(
@@ -142,16 +144,20 @@ export class PopoverContent {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const delta = event.key === 'ArrowDown' ? 1 : -1;
-      this.update({
-        ...state,
-        highlighted: (state.highlighted + delta + count) % count,
-      });
+      const highlighted =
+        state.highlighted < 0
+          ? delta > 0
+            ? 0
+            : count - 1
+          : (state.highlighted + delta + count) % count;
+      this.update({ ...state, highlighted });
       return;
     }
     let index = state.highlighted;
     if (state.type === 'results' && /^[1-9]$/.test(event.key))
       index = Number(event.key) - 1;
     else if (event.key !== 'Enter') return;
+    if (index < 0) return;
     event.preventDefault();
     if (state.type === 'results') {
       const suggestion = state.suggestions[index];
@@ -166,16 +172,22 @@ export class PopoverContent {
   private listbox(
     parent: HTMLElement,
     label: string,
-    activeId: string,
+    activeId?: string,
   ): HTMLElement {
-    return parent.createEl('div', {
+    const accessibleLabel = parent.createSpan({
+      cls: 'inline-writing-assistant-dialog-label',
+      text: label,
+    });
+    accessibleLabel.id = `inline-writing-assistant-list-${crypto.randomUUID()}`;
+    const list = parent.createEl('div', {
       attr: {
         role: 'listbox',
         tabindex: '0',
-        'aria-label': label,
-        'aria-activedescendant': activeId,
+        'aria-labelledby': accessibleLabel.id,
       },
     });
+    if (activeId) list.setAttribute('aria-activedescendant', activeId);
+    return list;
   }
 
   private option(

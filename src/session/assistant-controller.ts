@@ -198,7 +198,7 @@ export class AssistantController {
         type: 'results',
         session,
         suggestions,
-        highlighted: 0,
+        highlighted: -1,
         hasContext,
       });
     } catch (error) {
