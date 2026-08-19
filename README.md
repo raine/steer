@@ -43,14 +43,15 @@ The release is ??? for teams with large projects.
 ```
 
 The shorthand must appear at a word boundary, so ordinary text ending in
-question marks is ignored. `{{fill}}` is also accepted as an explicit blank
-marker.
+question marks is ignored.
 
-Add a description when the blank needs more direction:
+Put a description directly inside braces when the blank needs more direction:
 
 ```markdown
-{{fill: briefly explain the performance improvement}}
+{{briefly explain the performance improvement}}
 ```
+
+Every double-braced value outside metadata and code is treated as a blank.
 
 Run **Fill blanks**, review every proposed fill, and choose **Accept all**.
 Markers in YAML frontmatter, fenced code blocks, and inline code are ignored.

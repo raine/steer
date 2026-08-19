@@ -38,20 +38,20 @@ function editorFor(document: string) {
 
 describe('parseBlanks', () => {
   it('assigns positional IDs to multiple, duplicate, and adjacent labels', () => {
-    expect(parseBlanks('A {{fill: same}}{{fill:same}} Z')).toEqual([
-      { id: 'b1', label: 'same', marker: '{{fill: same}}', from: 2, to: 16 },
-      { id: 'b2', label: 'same', marker: '{{fill:same}}', from: 16, to: 29 },
+    expect(parseBlanks('A {{same}}{{same}} Z')).toEqual([
+      { id: 'b1', label: 'same', marker: '{{same}}', from: 2, to: 10 },
+      { id: 'b2', label: 'same', marker: '{{same}}', from: 10, to: 18 },
     ]);
   });
 
-  it('supports blanks without descriptions', () => {
-    expect(parseBlanks('Before {{fill}} after')).toEqual([
+  it('supports descriptions directly inside braces', () => {
+    expect(parseBlanks('A {{briefly explain the change}} Z')).toEqual([
       {
         id: 'b1',
-        label: '',
-        marker: '{{fill}}',
-        from: 7,
-        to: 15,
+        label: 'briefly explain the change',
+        marker: '{{briefly explain the change}}',
+        from: 2,
+        to: 32,
       },
     ]);
   });
@@ -76,49 +76,44 @@ describe('parseBlanks', () => {
 
   it('excludes frontmatter, fenced code, and inline code', () => {
     const document =
-      '---\nx: {{fill: yaml}}\n---\n`{{fill: inline}}`\n`` code\n{{fill: multiline inline}} ``\n```md\n{{fill: fence}}\n```\n{{fill: real}}';
+      '---\nx: {{yaml}}\n---\n`{{inline}}`\n`` code\n{{multiline inline}} ``\n```md\n{{fence}}\n```\n{{real}}';
     expect(parseBlanks(document).map((blank) => blank.label)).toEqual(['real']);
   });
 
   it('does not treat a fence-like line with trailing text as a close', () => {
-    const document =
-      '```md\n``` still code\n{{fill: also code}}\n```\n{{fill: real}}';
+    const document = '```md\n``` still code\n{{also code}}\n```\n{{real}}';
     expect(parseBlanks(document).map((blank) => blank.label)).toEqual(['real']);
   });
 
   it('excludes fences inside blockquotes and list indentation', () => {
     const document =
-      '> ~~~\n> {{fill: quote code}}\n> ~~~\n- item\n\n    ~~~\n    {{fill: list code}}\n    ~~~\n{{fill: real}}';
+      '> ~~~\n> {{quote code}}\n> ~~~\n- item\n\n    ~~~\n    {{list code}}\n    ~~~\n{{real}}';
     expect(parseBlanks(document).map((blank) => blank.label)).toEqual(['real']);
   });
 
   it('does not pair unmatched backticks across paragraphs', () => {
     const document =
-      'A stray ` delimiter\n\n{{fill: first}}\n\nUse the `code` value.\n\n{{fill: second}}';
+      'A stray ` delimiter\n\n{{first}}\n\nUse the `code` value.\n\n{{second}}';
     expect(parseBlanks(document).map((blank) => blank.label)).toEqual([
       'first',
       'second',
     ]);
   });
 
-  it.each([
-    '{{fill: }}',
-    '{{fill: missing',
-    '{{fill missing}}',
-    '{{fill: outer {{fill: inner}}',
-  ])('rejects malformed marker %s', (document) => {
-    expect(() => parseBlanks(document)).toThrow();
-  });
+  it.each(['{{}}', '{{missing', '{{outer {{inner}}'])(
+    'rejects malformed marker %s',
+    (document) => {
+      expect(() => parseBlanks(document)).toThrow();
+    },
+  );
 
   it('caps blanks per request', () => {
-    expect(() => parseBlanks('{{fill: x}}'.repeat(21))).toThrow(
-      'Fill at most 20',
-    );
+    expect(() => parseBlanks('{{x}}'.repeat(21))).toThrow('Fill at most 20');
   });
 });
 
 describe('fill response and application', () => {
-  const blanks = parseBlanks('A {{fill: one}} B {{fill: two}} C');
+  const blanks = parseBlanks('A {{one}} B {{two}} C');
 
   it('requires exactly the requested string keys', () => {
     expect(parseFills('{"fills":{"b1":"X","b2":"Y"}}', blanks)).toEqual({
@@ -130,7 +125,7 @@ describe('fill response and application', () => {
       '{"fills":{"b1":"X","b2":"Y","b3":"Z"}}',
       '{"fills":{"b1":"X","b2":2}}',
       '{"fills":{"b1":"X","b2":"   "}}',
-      '{"fills":{"b1":"X","b2":"{{fill: bad}}"}}',
+      '{"fills":{"b1":"X","b2":"{{bad}}"}}',
       '{"fills":{"b1":"X","b2":"{{fill}}"}}',
       '{"fills":{"b1":"X","b2":"???"}}',
       '```json\n{"fills":{"b1":"X","b2":"Y"}}\n```',
@@ -139,7 +134,7 @@ describe('fill response and application', () => {
   });
 
   it('applies all fills in one transaction', () => {
-    const fixture = editorFor('A {{fill: one}} B {{fill: two}} C');
+    const fixture = editorFor('A {{one}} B {{two}} C');
     const session = captureBlanks(fixture.editor, 'note.md', 4);
     applyFills(
       session,
@@ -151,9 +146,9 @@ describe('fill response and application', () => {
   });
 
   it('applies nothing when any captured marker is stale', () => {
-    const fixture = editorFor('A {{fill: one}} B {{fill: two}} C');
+    const fixture = editorFor('A {{one}} B {{two}} C');
     const session = captureBlanks(fixture.editor, 'note.md', 4);
-    fixture.setDocument('A changed B {{fill: two}} C');
+    fixture.setDocument('A changed B {{two}} C');
     expect(() =>
       applyFills(
         session,

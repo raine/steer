@@ -48,7 +48,7 @@ Seed the action list with editable examples:
 Use namespaced markers to avoid collisions with Obsidian templates and other plugins:
 
 ```markdown
-{{fill: brief explanation of what changed}}
+{{briefly explain what changed}}
 ```
 
 Blank labels may repeat. The plugin assigns positional request IDs such as `b1`, `b2`, and `b3`.
@@ -113,7 +113,7 @@ The flow matches Suggest alternatives. The selected action prompt supplies the A
 
 ### Fill blanks
 
-1. The user adds one or more `{{fill: description}}` markers.
+1. The user adds one or more `{{description}}` markers.
 2. The user runs **Fill blanks** from a command, the editor menu, or the assistant.
 3. The plugin parses and validates markers locally.
 4. The plugin captures the document, marker ranges, context, and request session.
@@ -471,7 +471,7 @@ Apply all replacements through one `editor.transaction`. If any validation fails
 
 ## Blank parser
 
-Parse `{{fill: description}}` markers while excluding:
+Parse `{{description}}` markers while excluding:
 
 - YAML frontmatter
 - fenced code blocks

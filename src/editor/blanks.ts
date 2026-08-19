@@ -3,9 +3,7 @@ import { AssistantFailure } from '../llm/errors';
 
 export const MAX_BLANKS = 20;
 export const MAX_FILL_LENGTH = 2_000;
-const PREFIX = '{{fill';
-const OPEN = '{{fill:';
-const SIMPLE = '{{fill}}';
+const BRACE_OPEN = '{{';
 const SHORTHAND = '???';
 
 export interface ParsedBlank {
@@ -139,7 +137,7 @@ function invalidBlank(message: string): never {
 }
 
 function nextMarker(document: string, cursor: number): number {
-  const described = document.indexOf(PREFIX, cursor);
+  const described = document.indexOf(BRACE_OPEN, cursor);
   const shorthand = document.indexOf(SHORTHAND, cursor);
   if (described < 0) return shorthand;
   if (shorthand < 0) return described;
@@ -164,7 +162,7 @@ export function parseBlanks(document: string): ParsedBlank[] {
     const from = nextMarker(document, cursor);
     if (from < 0) break;
     const shorthand = document.startsWith(SHORTHAND, from);
-    const markerLength = shorthand ? SHORTHAND.length : PREFIX.length;
+    const markerLength = shorthand ? SHORTHAND.length : BRACE_OPEN.length;
     if (isExcluded(from, excluded)) {
       cursor = from + markerLength;
       continue;
@@ -179,28 +177,12 @@ export function parseBlanks(document: string): ParsedBlank[] {
       }
       label = '';
       to = from + SHORTHAND.length;
-    } else if (document.startsWith(SIMPLE, from)) {
-      label = '';
-      to = from + SIMPLE.length;
     } else {
-      const boundary = document[from + PREFIX.length];
-      if (
-        boundary !== ':' &&
-        (boundary === undefined || /[\s}]/.test(boundary))
-      )
-        invalidBlank(
-          'A fill marker is malformed. Use {{fill}} or {{fill: description}}.',
-        );
-      if (!document.startsWith(OPEN, from)) {
-        cursor = from + PREFIX.length;
-        continue;
-      }
-      const toStart = document.indexOf('}}', from + OPEN.length);
+      const bodyStart = from + BRACE_OPEN.length;
+      const toStart = document.indexOf('}}', bodyStart);
       if (toStart < 0)
-        invalidBlank(
-          'A fill marker is malformed. Use {{fill}} or {{fill: description}}.',
-        );
-      const body = document.slice(from + OPEN.length, toStart);
+        invalidBlank('A fill marker is malformed. Use {{description}}.');
+      const body = document.slice(bodyStart, toStart);
       if (body.includes('{{') || body.includes('}}'))
         invalidBlank('Fill markers cannot be nested.');
       label = body.trim();
@@ -233,9 +215,7 @@ export function captureBlanks(
     toPosition: editor.offsetToPos(blank.to),
   }));
   if (blanks.length === 0)
-    invalidBlank(
-      'Add at least one ???, {{fill}}, or {{fill: description}} marker.',
-    );
+    invalidBlank('Add at least one ??? or {{description}} marker.');
   return { requestId, filePath, editor, document, blanks };
 }
 
@@ -268,7 +248,7 @@ export function applyFills(
       typeof fill !== 'string' ||
       !fill.trim() ||
       fill.length > MAX_FILL_LENGTH ||
-      fill.includes(PREFIX) ||
+      fill.includes(BRACE_OPEN) ||
       fill.includes(SHORTHAND)
     )
       invalidBlank('The fill preview is unsafe, so no blanks were filled.');
