@@ -3,6 +3,7 @@ import { setIcon } from 'obsidian';
 import type { SelectionSession } from '../editor/selection';
 import type { UserAction } from '../types';
 import type { PopoverState } from './popover';
+import { horizontalShift } from './position';
 
 type DialogState = Exclude<PopoverState, { type: 'closed' | 'chip' }>;
 
@@ -49,6 +50,10 @@ export function createAssistantTooltip(
       });
     }
     const chip = state.type === 'chip';
+    dom.style.setProperty(
+      '--inline-writing-assistant-pane-width',
+      `${view.dom.clientWidth}px`,
+    );
     dom.toggleClass('inline-writing-assistant-chip-wrap', chip);
     dom.toggleClass('inline-writing-assistant-popover', !chip);
     if (state.type === 'chip') {
@@ -107,10 +112,6 @@ export function createAssistantTooltip(
       close.addEventListener('click', () => host.close());
     } else {
       dom.toggleClass('is-narrow', view.dom.clientWidth <= 600);
-      dom.style.setProperty(
-        '--inline-writing-assistant-pane-width',
-        `${view.dom.clientWidth}px`,
-      );
       dom.setAttribute('role', 'dialog');
       dom.setAttribute('aria-labelledby', label.id);
       dom.tabIndex = -1;
@@ -161,12 +162,19 @@ export function createAssistantTooltip(
     getCoords: (pos) => tooltipCoords(view, host.getState(), pos),
     positioned: () => {
       const paneWidth = view.dom.clientWidth;
-      if (paneWidth === renderedPaneWidth) return;
-      dom.style.setProperty(
-        '--inline-writing-assistant-pane-width',
-        `${paneWidth}px`,
+      if (paneWidth !== renderedPaneWidth) {
+        dom.style.setProperty(
+          '--inline-writing-assistant-pane-width',
+          `${paneWidth}px`,
+        );
+        renderedPaneWidth = paneWidth;
+      }
+      dom.style.marginLeft = '0px';
+      const shift = horizontalShift(
+        dom.getBoundingClientRect(),
+        view.scrollDOM.getBoundingClientRect(),
       );
-      renderedPaneWidth = paneWidth;
+      if (shift !== 0) dom.style.marginLeft = `${shift}px`;
     },
   };
 }
