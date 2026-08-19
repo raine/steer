@@ -252,7 +252,6 @@ interface PluginSettings {
   };
   defaults: {
     suggestionCount: number;
-    surroundingChars: number;
   };
   ui: {
     showSelectionChip: boolean;
@@ -270,7 +269,6 @@ endpoint: /v1/chat/completions
 model: empty
 apiKey: empty
 suggestionCount: 3
-surroundingChars: 2000
 showSelectionChip: true
 ```
 
@@ -278,7 +276,6 @@ Use an explicit migration function rather than shallow `Object.assign`. It must:
 
 - restore missing nested defaults
 - clamp suggestion count to 1 through 5
-- clamp surrounding context to a safe range
 - validate action names and prompts
 - generate IDs for actions that lack them
 - discard malformed stored values
@@ -378,7 +375,7 @@ TARGET
 {selected text or blank manifest}
 
 DOCUMENT
-{surrounding text or scaffold}
+{complete active note or scaffold}
 
 CONTEXT
 {document-specific context or "None supplied"}
@@ -387,7 +384,7 @@ OUTPUT INSTRUCTIONS
 {plugin-owned response contract}
 ```
 
-For selection operations, mark the target inside the document window so the model can preserve grammatical fit.
+For selection operations, mark the target inside the complete document so the model can preserve grammatical fit.
 
 User-defined prompts occupy ACTION only. They cannot replace OUTPUT INSTRUCTIONS, which always appear last.
 
@@ -522,7 +519,7 @@ Add a **Test connection** button to settings. It should report success latency o
 - Send note content only after an explicit user action.
 - Read only the active note.
 - Never scan the vault.
-- Send only the selected text, configured surrounding window, and current document context for selection actions.
+- Send the complete active note, selected target, and current document context for selection actions.
 - Send the current scaffold and document context for Fill blanks.
 - Disclose exactly what is sent in settings and README.
 - Do not add telemetry.

@@ -4,6 +4,7 @@ import {
   applySelectionReplacement,
   captureSelection,
 } from '../src/editor/selection';
+import { splitSelectionSurrounding } from '../src/editor/surrounding';
 
 function editorWithSelection(text = 'selected') {
   let current = text;
@@ -24,6 +25,15 @@ function editorWithSelection(text = 'selected') {
     },
   };
 }
+
+describe('selection context', () => {
+  it('includes the complete document around the selected range', () => {
+    expect(splitSelectionSurrounding('before TARGET after', 7, 13)).toEqual({
+      before: 'before ',
+      after: ' after',
+    });
+  });
+});
 
 describe('guarded selection replacement', () => {
   it('applies exactly one transaction after validating the captured range', () => {

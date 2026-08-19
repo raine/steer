@@ -6,7 +6,7 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 2,
+      version: 3,
       llm: {
         baseUrl: DEFAULT_SETTINGS.llm.baseUrl,
         endpoint: '/v1/chat/completions',
@@ -51,17 +51,13 @@ describe('migrateSettings', () => {
     expect(migrated.llm.endpoint).toBe(DEFAULT_SETTINGS.llm.endpoint);
   });
 
-  it('clamps and rounds numeric limits', () => {
+  it('clamps and rounds the suggestion count', () => {
     expect(
-      migrateSettings({
-        defaults: { suggestionCount: 99, surroundingChars: -2 },
-      }).defaults,
-    ).toEqual({ suggestionCount: 5, surroundingChars: 0 });
+      migrateSettings({ defaults: { suggestionCount: 99 } }).defaults,
+    ).toEqual({ suggestionCount: 5 });
     expect(
-      migrateSettings({
-        defaults: { suggestionCount: 1.6, surroundingChars: 99_999 },
-      }).defaults,
-    ).toEqual({ suggestionCount: 2, surroundingChars: 20_000 });
+      migrateSettings({ defaults: { suggestionCount: 1.6 } }).defaults,
+    ).toEqual({ suggestionCount: 2 });
   });
 
   it('generates unique IDs for valid actions that need one', () => {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { buildUserPrompt, markTarget } from '../src/prompts/builder';
-import { truncateAroundTarget } from '../src/prompts/truncate';
 
 describe('prompt builder', () => {
   it('keeps sections ordered and output instructions last', () => {
@@ -32,26 +31,5 @@ describe('prompt builder', () => {
     expect(
       prompt.endsWith('Do not include commentary or markdown fences.'),
     ).toBe(true);
-  });
-});
-
-describe('truncateAroundTarget', () => {
-  it('uses the character limit and preserves text closest to the target', () => {
-    expect(truncateAroundTarget('123456', 'abcdef', 6)).toEqual({
-      before: '456',
-      after: 'abc',
-    });
-    expect(truncateAroundTarget('1', 'abcdef', 6)).toEqual({
-      before: '1',
-      after: 'abcde',
-    });
-    expect(truncateAroundTarget('123456', 'a', 6)).toEqual({
-      before: '23456',
-      after: 'a',
-    });
-    expect(truncateAroundTarget('abc', 'def', 0)).toEqual({
-      before: '',
-      after: '',
-    });
   });
 });

@@ -178,11 +178,7 @@ export class AssistantController {
       return;
     }
     try {
-      const surrounding = getSelectionSurrounding(
-        session.editor,
-        session,
-        this.host.settings.defaults.surroundingChars,
-      );
+      const surrounding = getSelectionSurrounding(session.editor, session);
       const suggestions = await requestSuggestions(
         this.client(),
         this.host.settings,

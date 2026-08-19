@@ -88,25 +88,6 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       );
 
     new Setting(this.containerEl)
-      .setName('Surrounding characters')
-      .setDesc('Maximum nearby note text sent with a selected passage.')
-      .addText((text) => {
-        text.inputEl.type = 'number';
-        text
-          .setValue(String(this.plugin.settings.defaults.surroundingChars))
-          .onChange(async (value) => {
-            const parsed = Number(value);
-            if (Number.isFinite(parsed)) {
-              this.plugin.settings.defaults.surroundingChars = Math.min(
-                20_000,
-                Math.max(0, Math.round(parsed)),
-              );
-              await this.plugin.saveSettings();
-            }
-          });
-      });
-
-    new Setting(this.containerEl)
       .setName('Selection toolbar')
       .setDesc('Show writing actions after a stable text selection.')
       .addToggle((toggle) =>
@@ -153,7 +134,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
 
     this.containerEl.createEl('p', {
       cls: 'inline-writing-assistant-settings-disclosure',
-      text: 'Selection requests send selected text, the configured surrounding window, and context for the active note. Fill requests send the active note scaffold and its context. Data is sent only after an explicit action. The plugin has no telemetry and does not scan the vault.',
+      text: 'Selection and fill requests send the active note and its context. Data is sent only after an explicit action. The plugin has no telemetry and does not scan the vault.',
     });
 
     new Setting(this.containerEl).setName('Actions').setHeading();

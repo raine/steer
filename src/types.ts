@@ -7,7 +7,7 @@ export interface UserAction {
 }
 
 export interface PluginSettings {
-  version: 2;
+  version: 3;
   llm: {
     baseUrl: string;
     endpoint: string;
@@ -16,7 +16,6 @@ export interface PluginSettings {
   };
   defaults: {
     suggestionCount: number;
-    surroundingChars: number;
   };
   ui: {
     showSelectionChip: boolean;

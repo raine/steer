@@ -97,11 +97,11 @@ a bottom sheet in narrow panes.
 ## Privacy and safety
 
 Requests occur only after an explicit command or click. The selection toolbar
-does not send data. Selection operations send only the selected text, the
-configured bounded surrounding window from the active note, and context saved
-for that note. Fill operations send the active note scaffold, its blank
-manifest, and its saved context. **Test connection** sends a fixed diagnostic
-message without note text or document context.
+does not send data. Selection operations send the complete active note with the
+selected range marked, plus context saved for that note. Fill operations send
+the active note scaffold, its blank manifest, and its saved context. **Test
+connection** sends a fixed diagnostic message without note text or document
+context.
 
 The plugin reads the active note and any conversation JSONL path explicitly
 attached in the document context view. It does not scan the vault or agent

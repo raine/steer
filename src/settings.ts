@@ -3,11 +3,9 @@ import { validateAndJoinEndpoint } from './llm/endpoint';
 import type { LoadedConversation } from './context/conversation';
 import type { PluginSettings, UserAction } from './types';
 
-export const SETTINGS_VERSION = 2 as const;
+export const SETTINGS_VERSION = 3 as const;
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
-export const MIN_SURROUNDING_CHARS = 0;
-export const MAX_SURROUNDING_CHARS = 20_000;
 
 export const DEFAULT_SETTINGS: PluginSettings = {
   version: SETTINGS_VERSION,
@@ -19,7 +17,6 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   },
   defaults: {
     suggestionCount: 3,
-    surroundingChars: 2_000,
   },
   ui: {
     showSelectionChip: true,
@@ -153,12 +150,6 @@ export function migrateSettings(
         DEFAULT_SETTINGS.defaults.suggestionCount,
         MIN_SUGGESTION_COUNT,
         MAX_SUGGESTION_COUNT,
-      ),
-      surroundingChars: boundedInteger(
-        defaults.surroundingChars,
-        DEFAULT_SETTINGS.defaults.surroundingChars,
-        MIN_SURROUNDING_CHARS,
-        MAX_SURROUNDING_CHARS,
       ),
     },
     ui: {
