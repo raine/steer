@@ -1,9 +1,14 @@
 import { STARTER_ACTIONS } from './actions/builtins';
 import { validateAndJoinEndpoint } from './llm/endpoint';
 import type { LoadedConversation } from './context/conversation';
-import type { PluginSettings, ReasoningEffort, UserAction } from './types';
+import type {
+  DocumentLlmOverride,
+  PluginSettings,
+  ReasoningEffort,
+  UserAction,
+} from './types';
 
-export const SETTINGS_VERSION = 4 as const;
+export const SETTINGS_VERSION = 5 as const;
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
 
@@ -25,6 +30,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   actions: STARTER_ACTIONS.map((action) => ({ ...action })),
   documentContexts: {},
   conversationContexts: {},
+  documentLlmOverrides: {},
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -50,6 +56,30 @@ function reasoningEffortValue(value: unknown): ReasoningEffort {
     ['', 'none', 'low', 'medium', 'high', 'xhigh', 'max'].includes(value)
     ? (value as ReasoningEffort)
     : DEFAULT_SETTINGS.llm.reasoningEffort;
+}
+
+function optionalReasoningEffort(value: unknown): ReasoningEffort | undefined {
+  return typeof value === 'string' &&
+    ['', 'none', 'low', 'medium', 'high', 'xhigh', 'max'].includes(value)
+    ? (value as ReasoningEffort)
+    : undefined;
+}
+
+function migrateDocumentLlmOverrides(
+  value: unknown,
+): Record<string, DocumentLlmOverride> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([path, candidate]) => {
+      if (!path || !isRecord(candidate)) return [];
+      const override: DocumentLlmOverride = {};
+      if (typeof candidate.model === 'string' && candidate.model.trim())
+        override.model = candidate.model.trim();
+      const effort = optionalReasoningEffort(candidate.reasoningEffort);
+      if (effort !== undefined) override.reasoningEffort = effort;
+      return Object.keys(override).length > 0 ? [[path, override]] : [];
+    }),
+  );
 }
 
 function defaultId(): string {
@@ -171,6 +201,9 @@ export function migrateSettings(
     documentContexts: migrateContexts(root.documentContexts),
     conversationContexts: migrateConversationContexts(
       root.conversationContexts,
+    ),
+    documentLlmOverrides: migrateDocumentLlmOverrides(
+      root.documentLlmOverrides,
     ),
   };
 }

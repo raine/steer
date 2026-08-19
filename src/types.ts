@@ -15,8 +15,13 @@ export type ReasoningEffort =
   | 'xhigh'
   | 'max';
 
+export interface DocumentLlmOverride {
+  model?: string;
+  reasoningEffort?: ReasoningEffort;
+}
+
 export interface PluginSettings {
-  version: 4;
+  version: 5;
   llm: {
     baseUrl: string;
     endpoint: string;
@@ -33,6 +38,7 @@ export interface PluginSettings {
   actions: UserAction[];
   documentContexts: Record<string, string>;
   conversationContexts: Record<string, LoadedConversation>;
+  documentLlmOverrides: Record<string, DocumentLlmOverride>;
 }
 
 export interface PromptParts {

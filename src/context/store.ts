@@ -1,5 +1,9 @@
 import type { LoadedConversation } from './conversation';
-import type { PluginSettings } from '../types';
+import type {
+  DocumentLlmOverride,
+  PluginSettings,
+  ReasoningEffort,
+} from '../types';
 
 const CONVERSATION_NOTICE = [
   'AGENT CONVERSATION REFERENCE',
@@ -31,6 +35,36 @@ export class DocumentContextStore {
     return this.settings.conversationContexts[path];
   }
 
+  getGlobalLlm(): Readonly<PluginSettings['llm']> {
+    return this.settings.llm;
+  }
+
+  getLlmOverride(path: string): Readonly<DocumentLlmOverride> | undefined {
+    return this.settings.documentLlmOverrides[path];
+  }
+
+  getResolvedLlm(path: string): PluginSettings['llm'] {
+    return { ...this.settings.llm, ...this.getLlmOverride(path) };
+  }
+
+  async setModelOverride(path: string, model: string): Promise<void> {
+    const value = model.trim();
+    const current = this.settings.documentLlmOverrides[path] ?? {};
+    if (value) current.model = value;
+    else delete current.model;
+    await this.saveLlmOverride(path, current);
+  }
+
+  async setEffortOverride(
+    path: string,
+    effort: ReasoningEffort | undefined,
+  ): Promise<void> {
+    const current = this.settings.documentLlmOverrides[path] ?? {};
+    if (effort === undefined) delete current.reasoningEffort;
+    else current.reasoningEffort = effort;
+    await this.saveLlmOverride(path, current);
+  }
+
   async set(path: string, context: string): Promise<void> {
     if (context) this.settings.documentContexts[path] = context;
     else delete this.settings.documentContexts[path];
@@ -55,15 +89,27 @@ export class DocumentContextStore {
     if (oldPath === newPath) return;
     const changed =
       this.renameEntries(this.settings.documentContexts, oldPath, newPath) +
-      this.renameEntries(this.settings.conversationContexts, oldPath, newPath);
+      this.renameEntries(this.settings.conversationContexts, oldPath, newPath) +
+      this.renameEntries(this.settings.documentLlmOverrides, oldPath, newPath);
     if (changed > 0) await this.save();
   }
 
   async delete(path: string): Promise<void> {
     const changed =
       this.deleteEntries(this.settings.documentContexts, path) +
-      this.deleteEntries(this.settings.conversationContexts, path);
+      this.deleteEntries(this.settings.conversationContexts, path) +
+      this.deleteEntries(this.settings.documentLlmOverrides, path);
     if (changed > 0) await this.save();
+  }
+
+  private async saveLlmOverride(
+    path: string,
+    override: DocumentLlmOverride,
+  ): Promise<void> {
+    if (Object.keys(override).length > 0)
+      this.settings.documentLlmOverrides[path] = override;
+    else delete this.settings.documentLlmOverrides[path];
+    await this.save();
   }
 
   private renameEntries<T>(

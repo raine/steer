@@ -78,6 +78,33 @@ describe('DocumentContextStore', () => {
     expect(store.get('note.md')).toContain('reference material');
   });
 
+  it('resolves, renames, and removes note-specific request settings', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    settings.llm.model = 'global-model';
+    settings.llm.reasoningEffort = 'medium';
+    const store = new DocumentContextStore(settings, () => Promise.resolve());
+
+    expect(store.getResolvedLlm('folder/note.md')).toMatchObject({
+      model: 'global-model',
+      reasoningEffort: 'medium',
+    });
+    await store.setModelOverride('folder/note.md', 'note-model');
+    await store.setEffortOverride('folder/note.md', 'high');
+    expect(store.getResolvedLlm('folder/note.md')).toMatchObject({
+      model: 'note-model',
+      reasoningEffort: 'high',
+    });
+
+    await store.rename('folder', 'renamed');
+    expect(store.getResolvedLlm('renamed/note.md').model).toBe('note-model');
+    await store.setEffortOverride('renamed/note.md', undefined);
+    expect(store.getResolvedLlm('renamed/note.md').reasoningEffort).toBe(
+      'medium',
+    );
+    await store.delete('renamed');
+    expect(store.getLlmOverride('renamed/note.md')).toBeUndefined();
+  });
+
   it('renames and deletes attached conversations with their notes', async () => {
     const settings = structuredClone(DEFAULT_SETTINGS);
     settings.conversationContexts['folder/note.md'] = {

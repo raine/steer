@@ -188,7 +188,7 @@ export class AssistantController {
     try {
       const surrounding = getSelectionSurrounding(session.editor, session);
       const suggestions = await requestSuggestions(
-        this.client(),
+        this.client(session.filePath),
         this.host.settings,
         {
           selectedText: session.originalText,
@@ -235,7 +235,7 @@ export class AssistantController {
     }
     try {
       const suggestions = await requestContinuations(
-        this.client(),
+        this.client(session.filePath),
         this.host.settings,
         session,
         this.contexts.get(session.filePath),
@@ -288,7 +288,7 @@ export class AssistantController {
     }
     try {
       const fills = await requestFills(
-        this.client(),
+        this.client(session.filePath),
         this.host.settings,
         session.document,
         session.blanks,
@@ -346,9 +346,9 @@ export class AssistantController {
     else void this.runAction(state.session as SelectionSession, state.action);
   }
 
-  private client(): OpenAICompatibleClient {
+  private client(filePath: string): OpenAICompatibleClient {
     return new OpenAICompatibleClient(
-      this.host.settings.llm,
+      this.contexts.getResolvedLlm(filePath),
       obsidianTransport,
     );
   }

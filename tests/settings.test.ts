@@ -6,7 +6,7 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 4,
+      version: 5,
       llm: {
         baseUrl: DEFAULT_SETTINGS.llm.baseUrl,
         endpoint: '/v1/chat/completions',
@@ -39,6 +39,7 @@ describe('migrateSettings', () => {
     ]);
     expect(migrated.documentContexts).toEqual({ 'note.md': 'context' });
     expect(migrated.conversationContexts).toEqual({});
+    expect(migrated.documentLlmOverrides).toEqual({});
   });
 
   it('accepts supported effort values and discards invalid ones', () => {
@@ -50,6 +51,20 @@ describe('migrateSettings', () => {
       migrateSettings({ llm: { reasoningEffort: 'extreme' } }).llm
         .reasoningEffort,
     ).toBe('');
+  });
+
+  it('keeps valid document model overrides', () => {
+    const migrated = migrateSettings({
+      documentLlmOverrides: {
+        'note.md': { model: ' note-model ', reasoningEffort: 'high' },
+        'endpoint-default.md': { reasoningEffort: '' },
+        'bad.md': { model: '', reasoningEffort: 'extreme' },
+      },
+    });
+    expect(migrated.documentLlmOverrides).toEqual({
+      'note.md': { model: 'note-model', reasoningEffort: 'high' },
+      'endpoint-default.md': { reasoningEffort: '' },
+    });
   });
 
   it('restores malformed endpoint configuration', () => {

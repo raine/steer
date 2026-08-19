@@ -69,7 +69,9 @@ entire edit.
 
 Use **Document context** to open the right-side context view for the active
 note. Context is stored in plugin data by note path and follows note renames.
-The mapping is removed when a note is deleted.
+The panel also provides per-note model and reasoning effort settings. Each note
+inherits the global values until an override is selected. The mappings are
+removed when a note is deleted.
 
 On Obsidian Desktop, the same view accepts an absolute path to a Claude Code or
 Pi session JSONL file. Attaching it stores a cleaned snapshot containing user

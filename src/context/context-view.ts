@@ -1,5 +1,6 @@
 import { ItemView, Notice, Platform } from 'obsidian';
 import type { TFile, WorkspaceLeaf } from 'obsidian';
+import type { ReasoningEffort } from '../types';
 import { loadConversationFile } from './conversation';
 import type { LoadedConversation } from './conversation';
 import type { DocumentContextStore } from './store';
@@ -14,6 +15,10 @@ export class DocumentContextView extends ItemView {
   private attachButton: HTMLButtonElement | null = null;
   private conversationDetails: HTMLElement | null = null;
   private conversationActions: HTMLElement | null = null;
+  private modelInput: HTMLInputElement | null = null;
+  private modelDescription: HTMLElement | null = null;
+  private modelReset: HTMLButtonElement | null = null;
+  private effortSelect: HTMLSelectElement | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -66,6 +71,7 @@ export class DocumentContextView extends ItemView {
     });
 
     this.createConversationSection(content);
+    this.createRequestSettings(content);
     this.bindFile(this.app.workspace.getActiveFile());
     return Promise.resolve();
   }
@@ -87,6 +93,7 @@ export class DocumentContextView extends ItemView {
       this.textarea.value = '';
       this.updateCount();
     }
+    this.renderRequestSettings();
     this.renderConversation();
   }
 
@@ -95,6 +102,7 @@ export class DocumentContextView extends ItemView {
     if (sameFile) {
       if (this.textarea) this.textarea.disabled = !file;
       this.updateFileLabel();
+      this.renderRequestSettings();
       this.renderConversation();
       return;
     }
@@ -110,6 +118,7 @@ export class DocumentContextView extends ItemView {
       this.textarea.value = file ? this.store.getManual(file.path) : '';
       this.updateCount();
     }
+    this.renderRequestSettings();
     this.renderConversation();
   }
 
@@ -117,7 +126,125 @@ export class DocumentContextView extends ItemView {
     if (this.file?.path !== path && !this.file?.path.startsWith(`${path}/`))
       return;
     this.updateFileLabel();
+    this.renderRequestSettings();
     this.renderConversation();
+  }
+
+  private createRequestSettings(content: HTMLElement): void {
+    content.createEl('h3', {
+      cls: 'inline-writing-assistant-request-heading',
+      text: 'Request settings',
+    });
+    content.createEl('p', {
+      cls: 'setting-item-description',
+      text: 'Override the global model and reasoning effort for this note.',
+    });
+
+    const model = this.createSettingRow(content, 'Model');
+    this.modelDescription = model.description;
+    this.modelInput = model.control.createEl('input', {
+      type: 'text',
+      attr: { 'aria-label': 'Model for this note' },
+    });
+    this.modelInput.addEventListener('input', () => void this.saveModel());
+    this.modelReset = model.control.createEl('button', {
+      text: 'Use global',
+      attr: { type: 'button' },
+    });
+    this.modelReset.addEventListener('click', () => void this.resetModel());
+
+    const effort = this.createSettingRow(content, 'Reasoning effort');
+    effort.description.setText(
+      'Choose a note-specific value or inherit the global setting.',
+    );
+    this.effortSelect = effort.control.createEl('select', {
+      attr: { 'aria-label': 'Reasoning effort for this note' },
+    });
+    for (const [value, label] of EFFORT_OPTIONS)
+      this.effortSelect.createEl('option', { value, text: label });
+    this.effortSelect.addEventListener('change', () => void this.saveEffort());
+  }
+
+  private createSettingRow(
+    content: HTMLElement,
+    name: string,
+  ): { description: HTMLElement; control: HTMLElement } {
+    const row = content.createDiv({
+      cls: 'setting-item inline-writing-assistant-request-setting',
+    });
+    const info = row.createDiv({ cls: 'setting-item-info' });
+    info.createDiv({ cls: 'setting-item-name', text: name });
+    const description = info.createDiv({ cls: 'setting-item-description' });
+    const control = row.createDiv({ cls: 'setting-item-control' });
+    return { description, control };
+  }
+
+  private renderRequestSettings(): void {
+    if (
+      !this.modelInput ||
+      !this.modelDescription ||
+      !this.modelReset ||
+      !this.effortSelect
+    )
+      return;
+    const global = this.store.getGlobalLlm();
+    const override = this.file
+      ? this.store.getLlmOverride(this.file.path)
+      : undefined;
+    this.modelInput.disabled = !this.file;
+    this.modelInput.value = override?.model ?? global.model;
+    this.modelDescription.setText(
+      override?.model
+        ? 'Using a model override for this note.'
+        : `Using global default: ${global.model || 'No model configured'}`,
+    );
+    this.modelReset.disabled = !this.file || override?.model === undefined;
+    this.effortSelect.disabled = !this.file;
+    this.effortSelect.value =
+      override?.reasoningEffort === undefined
+        ? 'inherit'
+        : override.reasoningEffort;
+    const inherit = this.effortSelect.querySelector<HTMLOptionElement>(
+      'option[value="inherit"]',
+    );
+    if (inherit)
+      inherit.text = `Global: ${effortLabel(global.reasoningEffort)}`;
+  }
+
+  private async saveModel(): Promise<void> {
+    if (
+      !this.file ||
+      !this.modelInput ||
+      !this.modelDescription ||
+      !this.modelReset
+    )
+      return;
+    const globalModel = this.store.getGlobalLlm().model;
+    const model = this.modelInput.value.trim();
+    const override = model === globalModel ? '' : model;
+    this.modelDescription.setText(
+      override
+        ? 'Using a model override for this note.'
+        : `Using global default: ${globalModel || 'No model configured'}`,
+    );
+    this.modelReset.disabled = !override;
+    await this.store.setModelOverride(this.file.path, override);
+  }
+
+  private async resetModel(): Promise<void> {
+    if (!this.file) return;
+    await this.store.setModelOverride(this.file.path, '');
+    this.renderRequestSettings();
+  }
+
+  private async saveEffort(): Promise<void> {
+    if (!this.file || !this.effortSelect) return;
+    const effort =
+      this.effortSelect.value === 'inherit'
+        ? undefined
+        : (this.effortSelect.value as ReasoningEffort);
+    await this.store.setEffortOverride(this.file.path, effort);
+    this.renderRequestSettings();
   }
 
   private createConversationSection(content: HTMLElement): void {
@@ -247,6 +374,22 @@ export class DocumentContextView extends ItemView {
     if (this.file && this.textarea)
       await this.store.set(this.file.path, this.textarea.value);
   }
+}
+
+const EFFORT_OPTIONS = [
+  ['inherit', 'Use global'],
+  ['', 'Endpoint default'],
+  ['none', 'None'],
+  ['low', 'Low'],
+  ['medium', 'Medium'],
+  ['high', 'High'],
+  ['xhigh', 'Extra high'],
+  ['max', 'Maximum'],
+] as const;
+
+function effortLabel(effort: ReasoningEffort): string {
+  if (!effort) return 'Default';
+  return EFFORT_OPTIONS.find(([value]) => value === effort)?.[1] ?? 'Default';
 }
 
 function sourceLabel(source: LoadedConversation['source']): string {
