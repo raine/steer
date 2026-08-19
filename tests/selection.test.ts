@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'obsidian';
 import {
   applySelectionReplacement,
+  captureCursor,
   captureSelection,
 } from '../src/editor/selection';
 import { splitSelectionSurrounding } from '../src/editor/surrounding';
@@ -15,6 +16,7 @@ function editorWithSelection(text = 'selected') {
     getCursor: (which: string) =>
       which === 'from' ? { line: 0, ch: 0 } : { line: 0, ch: text.length },
     getRange: () => current,
+    getValue: () => current,
     transaction,
   } as unknown as Editor;
   return {
@@ -83,6 +85,34 @@ describe('guarded selection replacement', () => {
       }),
     ).toThrow('The selected text changed');
     expect(fresh.transaction).not.toHaveBeenCalled();
+  });
+
+  it('captures an empty range at the cursor for sentence continuation', () => {
+    const transaction = vi.fn();
+    const editor = {
+      getCursor: () => ({ line: 2, ch: 7 }),
+      getRange: () => '',
+      getValue: () => 'A complete document',
+      transaction,
+    } as unknown as Editor;
+    const session = captureCursor(editor, 'note.md', 3);
+
+    applySelectionReplacement(session, ' continues', {
+      editor,
+      filePath: 'note.md',
+      requestId: 3,
+    });
+
+    expect(session.purpose).toBe('continuation');
+    expect(transaction).toHaveBeenCalledWith({
+      changes: [
+        {
+          from: { line: 2, ch: 7 },
+          to: { line: 2, ch: 7 },
+          text: ' continues',
+        },
+      ],
+    });
   });
 
   it('requires a non-empty selection', () => {

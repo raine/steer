@@ -56,7 +56,9 @@ export class PopoverContent {
         text:
           state.action === 'fill'
             ? 'Preparing blank fills...'
-            : 'Generating suggestions...',
+            : state.action === 'continue'
+              ? 'Generating continuations...'
+              : 'Generating suggestions...',
       });
       return;
     }
@@ -73,7 +75,10 @@ export class PopoverContent {
     if (state.type === 'results') {
       dom.createEl('div', {
         cls: 'inline-writing-assistant-title',
-        text: 'Alternatives',
+        text:
+          state.session.purpose === 'continuation'
+            ? 'Continue sentence'
+            : 'Alternatives',
       });
       const list = this.listbox(
         dom,

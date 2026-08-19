@@ -95,7 +95,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
 
     new Setting(this.containerEl)
       .setName('Suggestion count')
-      .setDesc('Number of alternatives to request, from 1 through 5.')
+      .setDesc('Number of alternatives or continuations, from 1 through 5.')
       .addSlider((slider) =>
         slider
           .setLimits(1, 5, 1)

@@ -13,12 +13,14 @@ import {
 } from '../editor/blanks';
 import {
   applySelectionReplacement,
+  captureCursor,
   captureSelection,
   type SelectionEnvironment,
   type SelectionSession,
 } from '../editor/selection';
 import { getSelectionSurrounding } from '../editor/surrounding';
 import { OpenAICompatibleClient } from '../llm/client';
+import { requestContinuations } from '../llm/continuations';
 import { toAssistantError } from '../llm/errors';
 import { requestFills } from '../llm/fills';
 import { obsidianTransport } from '../llm/obsidian-transport';
@@ -102,6 +104,12 @@ export class AssistantController {
     } catch (error) {
       new Notice(toAssistantError(error).message);
     }
+  }
+
+  continueSentence(editor: Editor, filePath: string): void {
+    void this.runContinuation(
+      captureCursor(editor, filePath, this.requests.next()),
+    );
   }
 
   private selectionStable(view: EditorView): void {
@@ -209,6 +217,49 @@ export class AssistantController {
     }
   }
 
+  private async runContinuation(session: SelectionSession): Promise<void> {
+    const operationId = this.requests.next();
+    session.requestId = operationId;
+    const hasContext = Boolean(this.contexts.get(session.filePath));
+    if (
+      !this.popover.showForSession({
+        type: 'loading',
+        session,
+        action: 'continue',
+        requestId: operationId,
+        hasContext,
+      })
+    ) {
+      this.editorUnavailable();
+      return;
+    }
+    try {
+      const suggestions = await requestContinuations(
+        this.client(),
+        this.host.settings,
+        session,
+        this.contexts.get(session.filePath),
+      );
+      if (!this.requests.isCurrent(operationId)) return;
+      this.popover.showForSession({
+        type: 'results',
+        session,
+        suggestions,
+        highlighted: -1,
+        hasContext,
+      });
+    } catch (error) {
+      if (this.requests.isCurrent(operationId))
+        this.popover.showForSession({
+          type: 'error',
+          session,
+          action: 'continue',
+          error: toAssistantError(error),
+          hasContext,
+        });
+    }
+  }
+
   private async runFill(source: SelectionSession | FillSession): Promise<void> {
     const operationId = this.requests.next();
     let session: FillSession;
@@ -290,6 +341,8 @@ export class AssistantController {
 
   private retry(state: Extract<PopoverState, { type: 'error' }>): void {
     if (state.action === 'fill') void this.runFill(state.session);
+    else if (state.action === 'continue')
+      void this.runContinuation(state.session as SelectionSession);
     else void this.runAction(state.session as SelectionSession, state.action);
   }
 

@@ -8,6 +8,8 @@ export interface SelectionSession {
   from: EditorPosition;
   to: EditorPosition;
   originalText: string;
+  document: string;
+  purpose?: 'continuation';
 }
 
 export interface SelectionEnvironment {
@@ -30,7 +32,33 @@ export function captureSelection(
       message: 'Select text before running this command.',
     });
   }
-  return { requestId, filePath, editor, from, to, originalText };
+  return {
+    requestId,
+    filePath,
+    editor,
+    from,
+    to,
+    originalText,
+    document: editor.getValue(),
+  };
+}
+
+export function captureCursor(
+  editor: Editor,
+  filePath: string,
+  requestId: number,
+): SelectionSession {
+  const cursor = { ...editor.getCursor() };
+  return {
+    requestId,
+    filePath,
+    editor,
+    from: cursor,
+    to: cursor,
+    originalText: '',
+    document: editor.getValue(),
+    purpose: 'continuation',
+  };
 }
 
 export function validateSelection(
@@ -49,6 +77,7 @@ export function validateSelection(
     });
   }
   if (
+    session.editor.getValue() !== session.document ||
     session.editor.getRange(session.from, session.to) !== session.originalText
   ) {
     throw new AssistantFailure({

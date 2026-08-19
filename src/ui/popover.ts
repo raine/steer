@@ -34,7 +34,7 @@ export type PopoverState =
   | {
       type: 'loading';
       session: SelectionSession | FillSession;
-      action: UserAction | 'fill';
+      action: UserAction | 'fill' | 'continue';
       requestId: number;
       hasContext: boolean;
     }
@@ -54,7 +54,7 @@ export type PopoverState =
   | {
       type: 'error';
       session: SelectionSession | FillSession;
-      action: UserAction | 'fill';
+      action: UserAction | 'fill' | 'continue';
       error: AssistantError;
       hasContext: boolean;
     };

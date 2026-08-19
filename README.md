@@ -38,6 +38,11 @@ The command palette, a user-assigned hotkey, and the editor context menu provide
 the same actions. **Alternatives** is always first. Editable custom actions live
 in settings, where they can be created, reordered, edited, and deleted.
 
+Place the cursor where a sentence should continue and run **Continue sentence**.
+The assistant shows several possible continuations, and choosing one inserts it
+at the cursor. Assign any preferred hotkey to this command in Obsidian's Hotkeys
+settings.
+
 Use three question marks when the missing text can be inferred from its
 surroundings:
 
@@ -78,6 +83,7 @@ Commands use these stable IDs:
 - `open-assistant`: open the shared action chooser for selected text
 - `suggest-alternatives`: request alternatives directly
 - `run-action`: open the shared action chooser
+- `continue-sentence`: suggest text to insert at the cursor
 - `fill-blanks`: fill valid markers in the active Markdown note
 - `open-document-context`: open context for the active note
 
@@ -100,11 +106,11 @@ a bottom sheet in narrow panes.
 ## Privacy and safety
 
 Requests occur only after an explicit command or click. The selection toolbar
-does not send data. Selection operations send the complete active note with the
-selected range marked, plus context saved for that note. Fill operations send
-the active note scaffold, its blank manifest, and its saved context. **Test
-connection** sends a fixed diagnostic message without note text or document
-context.
+does not send data. Selection and sentence continuation operations send the
+complete active note with the target range or cursor marked, plus context saved
+for that note. Fill operations send the active note scaffold, its blank
+manifest, and its saved context. **Test connection** sends a fixed diagnostic
+message without note text or document context.
 
 The plugin reads the active note and any conversation JSONL path explicitly
 attached in the document context view. It does not scan the vault or agent

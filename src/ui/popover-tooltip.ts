@@ -183,7 +183,9 @@ function statusMessage(state: PopoverState): string {
   if (state.type === 'loading')
     return state.action === 'fill'
       ? 'Preparing blank fills...'
-      : 'Generating suggestions...';
+      : state.action === 'continue'
+        ? 'Generating continuations...'
+        : 'Generating suggestions...';
   if (state.type === 'error') return state.error.message;
   return '';
 }

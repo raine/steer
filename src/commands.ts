@@ -86,6 +86,15 @@ export class AssistantRuntime {
         this.selectionCommand(checking, editor, view, false),
     });
     this.plugin.addCommand({
+      id: 'continue-sentence',
+      name: 'Continue sentence',
+      editorCheckCallback: (checking, editor, view) => {
+        if (!view.file || editor.somethingSelected()) return false;
+        if (!checking) this.assistant.continueSentence(editor, view.file.path);
+        return true;
+      },
+    });
+    this.plugin.addCommand({
       id: 'fill-blanks',
       name: 'Fill blanks',
       editorCheckCallback: (checking, editor, view) => {
@@ -140,6 +149,15 @@ export class AssistantRuntime {
           ),
       );
     }
+    if (!editor.somethingSelected())
+      menu.addItem((item) =>
+        item
+          .setTitle('Continue sentence')
+          .setIcon('forward')
+          .onClick(() =>
+            this.assistant.continueSentence(editor, info.file?.path ?? ''),
+          ),
+      );
     if (this.assistant.hasBlanks(editor))
       menu.addItem((item) =>
         item
