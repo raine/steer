@@ -212,12 +212,6 @@
   }
 }
 
-.inline-writing-assistant-context-attached {
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-  margin-block-end: var(--size-2-2);
-}
-
 .inline-writing-assistant-error {
   color: var(--text-error);
   margin-block-end: var(--size-4-2);

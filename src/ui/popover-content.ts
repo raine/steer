@@ -10,11 +10,6 @@ export class PopoverContent {
   ) {}
 
   render(dom: HTMLElement, state: DialogState): void {
-    if (state.hasContext)
-      dom.createEl('div', {
-        cls: 'inline-writing-assistant-context-attached',
-        text: 'Document context attached',
-      });
     if (state.type === 'actions') {
       dom.createEl('div', {
         cls: 'inline-writing-assistant-title',
