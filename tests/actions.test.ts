@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { SUGGESTION_REFINEMENTS } from '../src/actions/builtins';
 import { listActions } from '../src/actions/registry';
+
+describe('suggestion refinements', () => {
+  it('provides distinct instructions for the result controls', () => {
+    expect(SUGGESTION_REFINEMENTS.map((refinement) => refinement.name)).toEqual(
+      ['Simpler', 'Shorter', 'More natural'],
+    );
+    expect(
+      new Set(SUGGESTION_REFINEMENTS.map((refinement) => refinement.prompt))
+        .size,
+    ).toBe(SUGGESTION_REFINEMENTS.length);
+  });
+});
 
 describe('listActions', () => {
   it('keeps the built-in first and preserves custom action order', () => {

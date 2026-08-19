@@ -35,8 +35,10 @@ key is empty.
 
 Select text, then choose an action directly from the optional selection toolbar.
 The command palette, a user-assigned hotkey, and the editor context menu provide
-the same actions. **Alternatives** is always first. Editable custom actions live
-in settings, where they can be created, reordered, edited, and deleted.
+the same actions. **Alternatives** is always first. Its results can be
+regenerated as **Simpler**, **Shorter**, or **More natural** alternatives.
+Editable custom actions live in settings, where they can be created, reordered,
+edited, and deleted.
 
 Place the cursor where a sentence should continue and run **Continue sentence**.
 The assistant shows several possible continuations, and choosing one inserts it

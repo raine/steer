@@ -185,7 +185,9 @@ function statusMessage(state: PopoverState): string {
       ? 'Preparing blank fills...'
       : state.action === 'continue'
         ? 'Generating continuations...'
-        : 'Generating suggestions...';
+        : state.refinement
+          ? `Generating ${state.refinement.name.toLowerCase()} alternatives...`
+          : 'Generating suggestions...';
   if (state.type === 'error') return state.error.message;
   return '';
 }

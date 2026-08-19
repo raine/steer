@@ -4,6 +4,7 @@ import type { EditorView } from '@codemirror/view';
 import type { Extension } from '@codemirror/state';
 import { listActions } from '../actions/registry';
 import { SUGGEST_ALTERNATIVES_ACTION } from '../actions/builtins';
+import type { SuggestionRefinement } from '../actions/builtins';
 import type { DocumentContextStore } from '../context/store';
 import {
   applyFills,
@@ -46,7 +47,8 @@ export class AssistantController {
       {
         selectionStable: (view) => this.selectionStable(view),
         openChip: (view) => this.openChip(view),
-        runAction: (session, action) => void this.runAction(session, action),
+        runAction: (session, action, refinement) =>
+          void this.runAction(session, action, refinement),
         runFill: (session) => void this.runFill(session),
         acceptSuggestion: (session, suggestion) =>
           this.acceptSuggestion(session, suggestion),
@@ -169,6 +171,7 @@ export class AssistantController {
   private runAction(
     session: SelectionSession,
     action: UserAction,
+    refinement?: SuggestionRefinement,
   ): Promise<void> {
     return this.runRequest(
       session,
@@ -179,16 +182,22 @@ export class AssistantController {
           selectedText: session.originalText,
           ...surrounding,
           context,
-          action: action.prompt,
+          action: refinement
+            ? `${action.prompt}\n\nREFINEMENT\n${refinement.prompt}`
+            : action.prompt,
         });
       },
       (suggestions, hasContext) => ({
         type: 'results',
         session,
+        action,
+        refinement,
         suggestions,
         highlighted: -1,
         hasContext,
       }),
+      undefined,
+      refinement,
     );
   }
 
@@ -201,6 +210,7 @@ export class AssistantController {
       (suggestions, hasContext) => ({
         type: 'results',
         session,
+        action: 'continue',
         suggestions,
         highlighted: -1,
         hasContext,
@@ -253,6 +263,7 @@ export class AssistantController {
       hasContext: boolean,
     ) => Exclude<PopoverState, { type: 'closed' }>,
     operationId = this.requests.next(),
+    refinement?: SuggestionRefinement,
   ): Promise<void> {
     session.requestId = operationId;
     const context = this.contexts.get(session.filePath);
@@ -262,6 +273,7 @@ export class AssistantController {
         type: 'loading',
         session,
         action,
+        refinement,
         requestId: operationId,
         hasContext,
       })
@@ -279,6 +291,7 @@ export class AssistantController {
           type: 'error',
           session,
           action,
+          refinement,
           error: toAssistantError(error),
           hasContext,
         });
@@ -315,7 +328,12 @@ export class AssistantController {
     if (state.action === 'fill') void this.runFill(state.session);
     else if (state.action === 'continue')
       void this.runContinuation(state.session as SelectionSession);
-    else void this.runAction(state.session as SelectionSession, state.action);
+    else
+      void this.runAction(
+        state.session as SelectionSession,
+        state.action,
+        state.refinement,
+      );
   }
 
   private client(filePath: string): OpenAICompatibleClient {

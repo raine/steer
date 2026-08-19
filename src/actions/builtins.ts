@@ -7,6 +7,33 @@ export const SUGGEST_ALTERNATIVES_ACTION = {
     'Suggest alternative phrasings that preserve the meaning and fit the surrounding prose.',
 } as const;
 
+export interface SuggestionRefinement {
+  id: string;
+  name: string;
+  prompt: string;
+}
+
+export const SUGGESTION_REFINEMENTS: readonly SuggestionRefinement[] = [
+  {
+    id: 'simpler',
+    name: 'Simpler',
+    prompt:
+      'Use simpler vocabulary and sentence structure while preserving the meaning and important details.',
+  },
+  {
+    id: 'shorter',
+    name: 'Shorter',
+    prompt:
+      'Make each alternative shorter while preserving the important meaning.',
+  },
+  {
+    id: 'more-natural',
+    name: 'More natural',
+    prompt:
+      'Make each alternative sound more natural and conversational while preserving the meaning.',
+  },
+];
+
 export const STARTER_ACTIONS: readonly UserAction[] = [
   {
     id: 'starter-humanize',

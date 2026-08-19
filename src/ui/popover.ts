@@ -7,6 +7,7 @@ import type {
   TooltipView,
   ViewUpdate,
 } from '@codemirror/view';
+import type { SuggestionRefinement } from '../actions/builtins';
 import type { FillSession } from '../editor/blanks';
 import type { SelectionSession } from '../editor/selection';
 import type { AssistantError } from '../llm/errors';
@@ -35,12 +36,15 @@ export type PopoverState =
       type: 'loading';
       session: SelectionSession | FillSession;
       action: UserAction | 'fill' | 'continue';
+      refinement?: SuggestionRefinement;
       requestId: number;
       hasContext: boolean;
     }
   | {
       type: 'results';
       session: SelectionSession;
+      action: UserAction | 'continue';
+      refinement?: SuggestionRefinement;
       suggestions: readonly string[];
       highlighted: number;
       hasContext: boolean;
@@ -55,6 +59,7 @@ export type PopoverState =
       type: 'error';
       session: SelectionSession | FillSession;
       action: UserAction | 'fill' | 'continue';
+      refinement?: SuggestionRefinement;
       error: AssistantError;
       hasContext: boolean;
     };
@@ -62,7 +67,11 @@ export type PopoverState =
 export interface PopoverCallbacks {
   selectionStable(view: EditorView): void;
   openChip(view: EditorView): void;
-  runAction(session: SelectionSession, action: UserAction): void;
+  runAction(
+    session: SelectionSession,
+    action: UserAction,
+    refinement?: SuggestionRefinement,
+  ): void;
   runFill(session: SelectionSession | FillSession): void;
   acceptSuggestion(session: SelectionSession, suggestion: string): void;
   acceptFills(

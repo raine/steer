@@ -1,3 +1,7 @@
+import {
+  SUGGEST_ALTERNATIVES_ACTION,
+  SUGGESTION_REFINEMENTS,
+} from '../actions/builtins';
 import type { PopoverCallbacks, PopoverState } from './popover';
 
 type DialogState = Exclude<PopoverState, { type: 'closed' | 'chip' }>;
@@ -53,7 +57,9 @@ export class PopoverContent {
             ? 'Preparing blank fills...'
             : state.action === 'continue'
               ? 'Generating continuations...'
-              : 'Generating suggestions...',
+              : state.refinement
+                ? `Generating ${state.refinement.name.toLowerCase()} alternatives...`
+                : 'Generating suggestions...',
       });
       return;
     }
@@ -75,6 +81,28 @@ export class PopoverContent {
             ? 'Continue sentence'
             : 'Alternatives',
       });
+      const resultAction =
+        typeof state.action === 'string' ? undefined : state.action;
+      if (resultAction?.id === SUGGEST_ALTERNATIVES_ACTION.id) {
+        const refinements = dom.createDiv({
+          cls: 'inline-writing-assistant-refinements',
+        });
+        refinements.createSpan({ text: 'Try:' });
+        for (const refinement of SUGGESTION_REFINEMENTS) {
+          const button = refinements.createEl('button', {
+            text: refinement.name,
+            attr: {
+              type: 'button',
+              'aria-pressed': String(state.refinement?.id === refinement.id),
+            },
+          });
+          if (state.refinement?.id === refinement.id)
+            button.addClass('is-active');
+          button.addEventListener('click', () =>
+            this.callbacks.runAction(state.session, resultAction, refinement),
+          );
+        }
+      }
       const list = this.listbox(
         dom,
         'Suggestions',
