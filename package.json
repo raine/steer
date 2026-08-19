@@ -5,7 +5,8 @@
   "description": "Context-aware writing operations for Obsidian",
   "scripts": {
     "build": "node esbuild.config.mjs production",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "check": "node scripts/check.mjs",
+    "check:verbose": "node scripts/check.mjs --verbose",
     "dev": "node esbuild.config.mjs",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
