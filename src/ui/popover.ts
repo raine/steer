@@ -300,7 +300,8 @@ export class AssistantPopover {
     return createAssistantTooltip(view, {
       getState: () => this.stateFor(view),
       openChip: () => this.callbacks.openChip(view),
-      runAction: (session, action) => this.callbacks.runAction(session, action),
+      runAction: (session, action, refinement) =>
+        this.callbacks.runAction(session, action, refinement),
       runFill: (session) => this.callbacks.runFill(session),
       close: () => this.close(true),
       renderContent: (dom, state) => this.content.render(dom, state),
