@@ -1,5 +1,7 @@
 import type { EditorView, Rect, TooltipView } from '@codemirror/view';
 import { setIcon } from 'obsidian';
+import { SUGGESTION_REFINEMENTS } from '../actions/builtins';
+import type { SuggestionRefinement } from '../actions/builtins';
 import type { SelectionSession } from '../editor/selection';
 import type { UserAction } from '../types';
 import type { PopoverState } from './popover';
@@ -10,7 +12,11 @@ type DialogState = Exclude<PopoverState, { type: 'closed' | 'chip' }>;
 export interface TooltipHost {
   getState(): PopoverState;
   openChip(): void;
-  runAction(session: SelectionSession, action: UserAction): void;
+  runAction(
+    session: SelectionSession,
+    action: UserAction,
+    refinement?: SuggestionRefinement,
+  ): void;
   runFill(session: SelectionSession): void;
   close(): void;
   renderContent(dom: HTMLElement, state: DialogState): void;
@@ -76,9 +82,12 @@ export function createAssistantTooltip(
           setIcon(button.createSpan(), 'sparkles');
           button.createSpan({ text: label });
         }
-        button.addEventListener('click', () =>
-          host.runAction(state.session, action),
-        );
+        if (index === 0)
+          addAlternativeDragGesture(button, body, state.session, action, host);
+        else
+          button.addEventListener('click', () =>
+            host.runAction(state.session, action),
+          );
       }
       if (state.canFill) {
         const fill = toolbar.createEl('button', {
@@ -177,6 +186,102 @@ export function createAssistantTooltip(
       if (shift !== 0) dom.style.marginLeft = `${shift}px`;
     },
   };
+}
+
+function addAlternativeDragGesture(
+  button: HTMLButtonElement,
+  body: HTMLElement,
+  session: SelectionSession,
+  action: UserAction,
+  host: TooltipHost,
+): void {
+  let pointerId: number | undefined;
+  let origin = { x: 0, y: 0 };
+  let menu: HTMLElement | undefined;
+  let selected: SuggestionRefinement | undefined;
+  let suppressClick = false;
+  button.title = 'Alternatives. Drag for refinements.';
+
+  const removeMenu = (): void => {
+    menu?.remove();
+    menu = undefined;
+    selected = undefined;
+  };
+  const showMenu = (): void => {
+    if (menu) return;
+    menu = body.createDiv({
+      cls: 'inline-writing-assistant-drag-menu',
+      attr: { role: 'menu', 'aria-label': 'Alternative refinements' },
+    });
+    menu.style.left = `${button.offsetLeft}px`;
+    menu.style.top = `${button.offsetTop + button.offsetHeight + 4}px`;
+    for (const refinement of SUGGESTION_REFINEMENTS) {
+      const option = menu.createEl('button', {
+        text: refinement.name,
+        attr: { type: 'button', role: 'menuitem' },
+      });
+      option.dataset.refinementId = refinement.id;
+    }
+  };
+  const updateSelection = (event: PointerEvent): void => {
+    if (!menu) return;
+    const target = button.ownerDocument
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-refinement-id]');
+    selected = SUGGESTION_REFINEMENTS.find(
+      (refinement) =>
+        menu?.contains(target ?? null) &&
+        refinement.id === target?.dataset.refinementId,
+    );
+    for (const option of menu.querySelectorAll<HTMLElement>(
+      '[data-refinement-id]',
+    ))
+      option.toggleClass(
+        'is-selected',
+        option.dataset.refinementId === selected?.id,
+      );
+  };
+
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || pointerId !== undefined) return;
+    pointerId = event.pointerId;
+    origin = { x: event.clientX, y: event.clientY };
+    button.setPointerCapture(event.pointerId);
+  });
+  button.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== pointerId) return;
+    if (
+      !menu &&
+      Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= 8
+    )
+      showMenu();
+    updateSelection(event);
+  });
+  button.addEventListener('pointerup', (event) => {
+    if (event.pointerId !== pointerId) return;
+    updateSelection(event);
+    const refinement = selected;
+    suppressClick = Boolean(menu);
+    removeMenu();
+    pointerId = undefined;
+    if (button.hasPointerCapture(event.pointerId))
+      button.releasePointerCapture(event.pointerId);
+    if (refinement) host.runAction(session, action, refinement);
+  });
+  button.addEventListener('pointercancel', (event) => {
+    if (event.pointerId !== pointerId) return;
+    suppressClick = false;
+    removeMenu();
+    pointerId = undefined;
+  });
+  button.addEventListener('click', (event) => {
+    if (suppressClick) {
+      suppressClick = false;
+      event.preventDefault();
+      return;
+    }
+    host.runAction(session, action);
+  });
 }
 
 function statusMessage(state: PopoverState): string {

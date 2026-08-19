@@ -94,6 +94,36 @@
   width: var(--icon-s);
 }
 
+.inline-writing-assistant-drag-menu {
+  background: var(--menu-background, var(--background-secondary));
+  border: var(--menu-border-width, 1px) solid
+    var(--menu-border-color, var(--background-modifier-border));
+  border-radius: var(--menu-radius, var(--radius-m));
+  box-shadow: var(--menu-shadow, var(--shadow-s));
+  display: flex;
+  flex-direction: column;
+  min-width: 9rem;
+  padding: var(--size-2-2);
+  position: absolute;
+  z-index: var(--layer-menu);
+}
+
+.inline-writing-assistant-drag-menu button {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  height: 2rem;
+  padding: 0 var(--size-4-2);
+  text-align: start;
+}
+
+.inline-writing-assistant-drag-menu button.is-selected {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
 .cm-tooltip.inline-writing-assistant-popover {
   background: var(--menu-background, var(--background-primary));
   border: var(--menu-border-width, 1px) solid
