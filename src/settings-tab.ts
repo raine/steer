@@ -165,24 +165,26 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       const row = new Setting(this.containerEl)
         .setClass('inline-writing-assistant-action-setting')
         .setName(action.name || 'Untitled action')
-        .addText((text) =>
+        .addText((text) => {
+          text.inputEl.setAttribute('aria-label', 'Action name');
           text
             .setPlaceholder('Action name')
             .setValue(action.name)
             .onChange(async (value) => {
               action.name = value.slice(0, 80);
               await this.plugin.saveSettings();
-            }),
-        )
-        .addTextArea((text) =>
+            });
+        })
+        .addTextArea((text) => {
+          text.inputEl.setAttribute('aria-label', 'Action instruction');
           text
             .setPlaceholder('Instruction sent in the ACTION section')
             .setValue(action.prompt)
             .onChange(async (value) => {
               action.prompt = value.slice(0, 4_000);
               await this.plugin.saveSettings();
-            }),
-        );
+            });
+        });
       row.addExtraButton((button) =>
         button
           .setIcon('arrow-up')

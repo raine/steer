@@ -4,14 +4,37 @@
   font-size: var(--font-ui-smaller);
 }
 
+.inline-writing-assistant-action-setting {
+  align-items: flex-start;
+  box-sizing: border-box;
+}
+
 .inline-writing-assistant-action-setting .setting-item-info {
-  flex: 0 0 12rem;
-  min-width: 12rem;
+  display: none;
+}
+
+.inline-writing-assistant-action-setting .setting-item-control {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  width: 100%;
+}
+
+.inline-writing-assistant-action-setting input[type='text'] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  width: auto;
 }
 
 .inline-writing-assistant-action-setting textarea {
+  flex: 2 1 20rem;
   min-height: 4.5rem;
-  width: min(24rem, 40vw);
+  min-width: 0;
+  width: auto;
+}
+
+.inline-writing-assistant-action-setting .clickable-icon {
+  flex: 0 0 auto;
 }
 
 .cm-tooltip.inline-writing-assistant-chip-wrap {
