@@ -25,20 +25,31 @@ export function isReasoningEffort(value: unknown): value is ReasoningEffort {
   );
 }
 
+export interface ProviderHeader {
+  name: string;
+  value: string;
+}
+
+export interface LlmProvider {
+  id: string;
+  name: string;
+  baseUrl: string;
+  endpoint: string;
+  model: string;
+  reasoningEffort: ReasoningEffort;
+  headers: ProviderHeader[];
+}
+
 export interface DocumentLlmOverride {
+  providerId?: string;
   model?: string;
   reasoningEffort?: ReasoningEffort;
 }
 
 export interface PluginSettings {
-  version: 5;
-  llm: {
-    baseUrl: string;
-    endpoint: string;
-    model: string;
-    apiKey: string;
-    reasoningEffort: ReasoningEffort;
-  };
+  version: 6;
+  providers: LlmProvider[];
+  defaultProviderId: string;
   defaults: {
     suggestionCount: number;
   };

@@ -80,8 +80,17 @@ describe('DocumentContextStore', () => {
 
   it('resolves, renames, and removes note-specific request settings', async () => {
     const settings = structuredClone(DEFAULT_SETTINGS);
-    settings.llm.model = 'global-model';
-    settings.llm.reasoningEffort = 'medium';
+    settings.providers[0]!.model = 'global-model';
+    settings.providers[0]!.reasoningEffort = 'medium';
+    settings.providers.push({
+      id: 'second',
+      name: 'Second',
+      baseUrl: 'https://example.com',
+      endpoint: '/v1/chat/completions',
+      model: 'second-model',
+      reasoningEffort: 'low',
+      headers: [],
+    });
     const store = new DocumentContextStore(settings, () => Promise.resolve());
 
     expect(store.getResolvedLlm('folder/note.md')).toMatchObject({
@@ -94,13 +103,21 @@ describe('DocumentContextStore', () => {
       model: 'note-model',
       reasoningEffort: 'high',
     });
+    await store.setProviderOverride('folder/note.md', 'second');
+    expect(store.getResolvedLlm('folder/note.md')).toMatchObject({
+      id: 'second',
+      model: 'second-model',
+      reasoningEffort: 'low',
+    });
+    expect(store.getLlmOverride('folder/note.md')).toEqual({
+      providerId: 'second',
+    });
+    await store.setModelOverride('folder/note.md', 'note-model');
 
     await store.rename('folder', 'renamed');
     expect(store.getResolvedLlm('renamed/note.md').model).toBe('note-model');
     await store.setEffortOverride('renamed/note.md', undefined);
-    expect(store.getResolvedLlm('renamed/note.md').reasoningEffort).toBe(
-      'medium',
-    );
+    expect(store.getResolvedLlm('renamed/note.md').reasoningEffort).toBe('low');
     await store.delete('renamed');
     expect(store.getLlmOverride('renamed/note.md')).toBeUndefined();
   });

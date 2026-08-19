@@ -3,6 +3,34 @@
   font-size: var(--font-ui-smaller);
 }
 
+.inline-writing-assistant-provider-card {
+  background: var(--background-primary-alt);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  margin: var(--size-4-6) 0;
+  overflow: hidden;
+}
+
+.inline-writing-assistant-provider-card > .setting-item {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+.inline-writing-assistant-provider-card > .setting-item + .setting-item {
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.inline-writing-assistant-provider-heading {
+  background: var(--background-secondary);
+}
+
+.inline-writing-assistant-provider-heading .setting-item-name {
+  font-size: var(--font-ui-large);
+  font-weight: var(--font-semibold);
+}
+
 .inline-writing-assistant-action-setting {
   align-items: flex-start;
   box-sizing: border-box;
@@ -299,8 +327,19 @@
   padding: 1rem !important;
 }
 
-.inline-writing-assistant-context-view h2 {
-  margin-block-start: 0;
+.inline-writing-assistant-context-title {
+  align-items: center;
+  display: flex;
+  gap: var(--size-4-3);
+  justify-content: space-between;
+}
+
+.inline-writing-assistant-context-title h2 {
+  margin: 0;
+}
+
+.inline-writing-assistant-context-title button {
+  flex: 0 0 auto;
 }
 
 .inline-writing-assistant-context-view textarea {

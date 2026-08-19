@@ -1,8 +1,21 @@
-import type { Editor, MarkdownFileInfo, Menu, WorkspaceLeaf } from 'obsidian';
+import type {
+  App,
+  Editor,
+  MarkdownFileInfo,
+  Menu,
+  WorkspaceLeaf,
+} from 'obsidian';
 import { DocumentContextView, CONTEXT_VIEW_TYPE } from './context/context-view';
 import type { DocumentContextStore } from './context/store';
 import type InlineWritingAssistantPlugin from './main';
 import { AssistantController } from './session/assistant-controller';
+
+interface AppWithSettings extends App {
+  setting: {
+    open(): void;
+    openTabById(id: string): void;
+  };
+}
 
 export class AssistantRuntime {
   private readonly assistant: AssistantController;
@@ -18,7 +31,10 @@ export class AssistantRuntime {
     this.plugin.registerEditorExtension(this.assistant.extension());
     this.plugin.registerView(
       CONTEXT_VIEW_TYPE,
-      (leaf) => new DocumentContextView(leaf, this.contexts),
+      (leaf) =>
+        new DocumentContextView(leaf, this.contexts, () =>
+          this.openGlobalSettings(),
+        ),
     );
     this.registerCommands();
     this.plugin.registerEvent(
@@ -105,7 +121,7 @@ export class AssistantRuntime {
     });
     this.plugin.addCommand({
       id: 'open-document-context',
-      name: 'Document context',
+      name: 'Writing assistant',
       checkCallback: (checking) => {
         if (!this.plugin.app.workspace.getActiveFile()) return false;
         if (!checking) void this.openContextView();
@@ -166,9 +182,15 @@ export class AssistantRuntime {
       );
     menu.addItem((item) =>
       item
-        .setTitle('Document context')
+        .setTitle('Writing assistant')
         .onClick(() => void this.openContextView()),
     );
+  }
+
+  private openGlobalSettings(): void {
+    const settings = (this.plugin.app as AppWithSettings).setting;
+    settings.open();
+    settings.openTabById(this.plugin.manifest.id);
   }
 
   private async openContextView(): Promise<void> {

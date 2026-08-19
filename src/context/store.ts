@@ -1,6 +1,7 @@
 import type { LoadedConversation } from './conversation';
 import type {
   DocumentLlmOverride,
+  LlmProvider,
   PluginSettings,
   ReasoningEffort,
 } from '../types';
@@ -35,16 +36,56 @@ export class DocumentContextStore {
     return this.settings.conversationContexts[path];
   }
 
-  getGlobalLlm(): Readonly<PluginSettings['llm']> {
-    return this.settings.llm;
+  getProviders(): readonly Readonly<LlmProvider>[] {
+    return this.settings.providers;
+  }
+
+  getDefaultProvider(): Readonly<LlmProvider> {
+    return (
+      this.settings.providers.find(
+        ({ id }) => id === this.settings.defaultProviderId,
+      ) ?? this.settings.providers[0]!
+    );
+  }
+
+  getProvider(path: string): Readonly<LlmProvider> {
+    const providerId = this.getLlmOverride(path)?.providerId;
+    return (
+      this.settings.providers.find(({ id }) => id === providerId) ??
+      this.getDefaultProvider()
+    );
   }
 
   getLlmOverride(path: string): Readonly<DocumentLlmOverride> | undefined {
     return this.settings.documentLlmOverrides[path];
   }
 
-  getResolvedLlm(path: string): PluginSettings['llm'] {
-    return { ...this.settings.llm, ...this.getLlmOverride(path) };
+  getResolvedLlm(path: string): LlmProvider {
+    const provider = this.getProvider(path);
+    const override = this.getLlmOverride(path);
+    return {
+      ...provider,
+      model: override?.model ?? provider.model,
+      reasoningEffort: override?.reasoningEffort ?? provider.reasoningEffort,
+      headers: provider.headers.map((header) => ({ ...header })),
+    };
+  }
+
+  async setProviderOverride(
+    path: string,
+    providerId: string | undefined,
+  ): Promise<void> {
+    const current = this.settings.documentLlmOverrides[path] ?? {};
+    if (
+      providerId &&
+      providerId !== this.settings.defaultProviderId &&
+      this.settings.providers.some(({ id }) => id === providerId)
+    )
+      current.providerId = providerId;
+    else delete current.providerId;
+    delete current.model;
+    delete current.reasoningEffort;
+    await this.saveLlmOverride(path, current);
   }
 
   async setModelOverride(path: string, model: string): Promise<void> {

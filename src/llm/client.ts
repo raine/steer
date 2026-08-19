@@ -1,4 +1,4 @@
-import type { PluginSettings } from '../types';
+import type { LlmProvider } from '../types';
 import {
   AssistantFailure,
   messageForHttpStatus,
@@ -30,7 +30,7 @@ export interface ChatMessage {
 
 export class OpenAICompatibleClient {
   constructor(
-    private readonly settings: PluginSettings['llm'],
+    private readonly settings: LlmProvider,
     private readonly transport: LlmTransport,
     private readonly timeoutMs = 30_000,
   ) {}
@@ -53,8 +53,10 @@ export class OpenAICompatibleClient {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-    if (this.settings.apiKey)
-      headers.Authorization = `Bearer ${this.settings.apiKey}`;
+    for (const header of this.settings.headers) {
+      if (header.name.trim().toLowerCase() === 'content-type') continue;
+      if (header.name.trim()) headers[header.name.trim()] = header.value;
+    }
 
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const timeoutPromise = new Promise<never>((_resolve, reject) => {

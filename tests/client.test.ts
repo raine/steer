@@ -3,11 +3,13 @@ import { OpenAICompatibleClient, type LlmTransport } from '../src/llm/client';
 import { AssistantFailure } from '../src/llm/errors';
 
 const settings = {
+  id: 'test',
+  name: 'Test',
   baseUrl: 'http://localhost:1234',
   endpoint: '/v1/chat/completions',
   model: 'test-model',
-  apiKey: 'secret',
   reasoningEffort: 'high' as const,
+  headers: [{ name: 'X-API-Key', value: 'secret' }],
 };
 const messages = [{ role: 'user' as const, content: 'fixed test' }];
 
@@ -24,7 +26,8 @@ describe('OpenAICompatibleClient', () => {
     ).resolves.toBe('{"suggestions":["one"]}');
     const request = transport.mock.calls[0]?.[0];
     expect(request?.url).toBe('http://localhost:1234/v1/chat/completions');
-    expect(request?.headers.Authorization).toBe('Bearer secret');
+    expect(request?.headers['X-API-Key']).toBe('secret');
+    expect(request?.headers['Content-Type']).toBe('application/json');
     expect(JSON.parse(request?.body ?? '')).toEqual({
       model: 'test-model',
       messages,
@@ -32,18 +35,18 @@ describe('OpenAICompatibleClient', () => {
     });
   });
 
-  it('omits authorization when no key is configured', async () => {
+  it('omits custom headers when none are configured', async () => {
     const transport = vi.fn<LlmTransport>().mockResolvedValue({
       status: 200,
       body: JSON.stringify({ choices: [{ message: { content: 'ok' } }] }),
     });
     await new OpenAICompatibleClient(
-      { ...settings, apiKey: '', reasoningEffort: '' },
+      { ...settings, headers: [], reasoningEffort: '' },
       transport,
     ).complete(messages);
-    expect(transport.mock.calls[0]?.[0].headers).not.toHaveProperty(
-      'Authorization',
-    );
+    expect(transport.mock.calls[0]?.[0].headers).toEqual({
+      'Content-Type': 'application/json',
+    });
     expect(
       JSON.parse(transport.mock.calls[0]?.[0].body ?? ''),
     ).not.toHaveProperty('reasoning_effort');

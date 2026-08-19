@@ -15,6 +15,7 @@ export class DocumentContextView extends ItemView {
   private attachButton: HTMLButtonElement | null = null;
   private conversationDetails: HTMLElement | null = null;
   private conversationActions: HTMLElement | null = null;
+  private providerSelect: HTMLSelectElement | null = null;
   private modelInput: HTMLInputElement | null = null;
   private modelDescription: HTMLElement | null = null;
   private modelReset: HTMLButtonElement | null = null;
@@ -24,6 +25,7 @@ export class DocumentContextView extends ItemView {
   constructor(
     leaf: WorkspaceLeaf,
     private readonly store: DocumentContextStore,
+    private readonly openGlobalSettings: () => void,
   ) {
     super(leaf);
   }
@@ -33,7 +35,7 @@ export class DocumentContextView extends ItemView {
   }
 
   getDisplayText(): string {
-    return 'Document context';
+    return 'Writing assistant';
   }
 
   override getIcon(): string {
@@ -44,7 +46,15 @@ export class DocumentContextView extends ItemView {
     const content = this.containerEl.children[1] as HTMLElement;
     content.empty();
     content.addClass('inline-writing-assistant-context-view');
-    content.createEl('h2', { text: 'Document context' });
+    const heading = content.createDiv({
+      cls: 'inline-writing-assistant-context-title',
+    });
+    heading.createEl('h2', { text: 'Writing assistant' });
+    const settingsButton = heading.createEl('button', {
+      text: 'Global settings',
+      attr: { type: 'button' },
+    });
+    settingsButton.addEventListener('click', this.openGlobalSettings);
     content.createEl('p', {
       cls: 'inline-writing-assistant-context-file',
       text: 'No active note',
@@ -133,8 +143,20 @@ export class DocumentContextView extends ItemView {
     });
     content.createEl('p', {
       cls: 'setting-item-description',
-      text: 'Override the global model and reasoning effort for this note.',
+      text: 'Choose a provider and override its model or reasoning effort for this note.',
     });
+
+    const provider = this.createSettingRow(content, 'Provider');
+    provider.description.setText(
+      'Choose a note-specific provider or inherit the global default.',
+    );
+    this.providerSelect = provider.control.createEl('select', {
+      attr: { 'aria-label': 'Provider for this note' },
+    });
+    this.providerSelect.addEventListener(
+      'change',
+      () => void this.saveProvider(),
+    );
 
     const model = this.createSettingRow(content, 'Model', true);
     this.modelDescription = model.description;
@@ -182,22 +204,38 @@ export class DocumentContextView extends ItemView {
 
   private renderRequestSettings(): void {
     if (
+      !this.providerSelect ||
       !this.modelInput ||
       !this.modelDescription ||
       !this.modelReset ||
       !this.effortSelect
     )
       return;
-    const global = this.store.getGlobalLlm();
+    const defaultProvider = this.store.getDefaultProvider();
+    const provider = this.file
+      ? this.store.getProvider(this.file.path)
+      : defaultProvider;
     const override = this.file
       ? this.store.getLlmOverride(this.file.path)
       : undefined;
+    this.providerSelect.empty();
+    this.providerSelect.createEl('option', {
+      value: 'inherit',
+      text: `Global: ${defaultProvider.name}`,
+    });
+    for (const candidate of this.store.getProviders())
+      this.providerSelect.createEl('option', {
+        value: candidate.id,
+        text: candidate.name,
+      });
+    this.providerSelect.disabled = !this.file;
+    this.providerSelect.value = override?.providerId ?? 'inherit';
     this.modelInput.disabled = !this.file;
-    this.modelInput.value = override?.model ?? global.model;
+    this.modelInput.value = override?.model ?? provider.model;
     this.modelDescription.setText(
       override?.model
         ? 'Using a model override for this note.'
-        : `Using global default: ${global.model || 'No model configured'}`,
+        : `Using provider default: ${provider.model || 'No model configured'}`,
     );
     this.modelReset.disabled = !this.file || override?.model === undefined;
     this.effortSelect.disabled = !this.file;
@@ -209,7 +247,17 @@ export class DocumentContextView extends ItemView {
       'option[value="inherit"]',
     );
     if (inherit)
-      inherit.text = `Global: ${effortLabel(global.reasoningEffort)}`;
+      inherit.text = `Provider: ${effortLabel(provider.reasoningEffort)}`;
+  }
+
+  private async saveProvider(): Promise<void> {
+    if (!this.file || !this.providerSelect) return;
+    const providerId =
+      this.providerSelect.value === 'inherit'
+        ? undefined
+        : this.providerSelect.value;
+    await this.store.setProviderOverride(this.file.path, providerId);
+    this.renderRequestSettings();
   }
 
   private async saveModel(): Promise<void> {
@@ -220,13 +268,13 @@ export class DocumentContextView extends ItemView {
       !this.modelReset
     )
       return;
-    const globalModel = this.store.getGlobalLlm().model;
+    const providerModel = this.store.getProvider(this.file.path).model;
     const model = this.modelInput.value.trim();
-    const override = model === globalModel ? '' : model;
+    const override = model === providerModel ? '' : model;
     this.modelDescription.setText(
       override
         ? 'Using a model override for this note.'
-        : `Using global default: ${globalModel || 'No model configured'}`,
+        : `Using provider default: ${providerModel || 'No model configured'}`,
     );
     this.modelReset.disabled = !override;
     await this.store.setModelOverride(this.file.path, override);

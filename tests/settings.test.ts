@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, migrateSettings } from '../src/settings';
+import {
+  DEFAULT_PROVIDER,
+  DEFAULT_SETTINGS,
+  migrateSettings,
+} from '../src/settings';
 import { REASONING_EFFORT_OPTIONS } from '../src/types';
 
 describe('migrateSettings', () => {
@@ -7,14 +11,18 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 5,
-      llm: {
-        baseUrl: DEFAULT_SETTINGS.llm.baseUrl,
-        endpoint: '/v1/chat/completions',
-        model: 'local',
-        apiKey: '',
-        reasoningEffort: '',
-      },
+      version: 6,
+      providers: [
+        {
+          id: DEFAULT_PROVIDER.id,
+          baseUrl: DEFAULT_PROVIDER.baseUrl,
+          endpoint: '/v1/chat/completions',
+          model: 'local',
+          reasoningEffort: '',
+          headers: [],
+        },
+      ],
+      defaultProviderId: DEFAULT_PROVIDER.id,
       defaults: DEFAULT_SETTINGS.defaults,
       ui: DEFAULT_SETTINGS.ui,
     });
@@ -46,12 +54,12 @@ describe('migrateSettings', () => {
   it('accepts every declared effort value and discards invalid ones', () => {
     for (const [effort] of REASONING_EFFORT_OPTIONS)
       expect(
-        migrateSettings({ llm: { reasoningEffort: effort } }).llm
-          .reasoningEffort,
+        migrateSettings({ llm: { reasoningEffort: effort } }).providers[0]
+          ?.reasoningEffort,
       ).toBe(effort);
     expect(
-      migrateSettings({ llm: { reasoningEffort: 'extreme' } }).llm
-        .reasoningEffort,
+      migrateSettings({ llm: { reasoningEffort: 'extreme' } }).providers[0]
+        ?.reasoningEffort,
     ).toBe('');
   });
 
@@ -76,8 +84,42 @@ describe('migrateSettings', () => {
         endpoint: 'v1/chat/completions',
       },
     });
-    expect(migrated.llm.baseUrl).toBe(DEFAULT_SETTINGS.llm.baseUrl);
-    expect(migrated.llm.endpoint).toBe(DEFAULT_SETTINGS.llm.endpoint);
+    expect(migrated.providers[0]?.baseUrl).toBe(DEFAULT_PROVIDER.baseUrl);
+    expect(migrated.providers[0]?.endpoint).toBe(DEFAULT_PROVIDER.endpoint);
+  });
+
+  it('migrates the legacy credential into a provider header', () => {
+    const migrated = migrateSettings({
+      llm: { model: 'legacy', apiKey: 'secret' },
+    });
+    expect(migrated.providers[0]?.headers).toEqual([
+      { name: 'Authorization', value: 'Bearer secret' },
+    ]);
+  });
+
+  it('keeps named providers and removes invalid or duplicate headers', () => {
+    const migrated = migrateSettings({
+      providers: [
+        {
+          id: 'work',
+          name: 'Work',
+          baseUrl: 'https://example.com',
+          endpoint: '/v1/chat/completions',
+          model: 'model',
+          reasoningEffort: 'high',
+          headers: [
+            { name: 'X-API-Key', value: 'one' },
+            { name: 'x-api-key', value: 'two' },
+            { name: 'Content-Type', value: 'text/plain' },
+          ],
+        },
+      ],
+      defaultProviderId: 'work',
+    });
+    expect(migrated.defaultProviderId).toBe('work');
+    expect(migrated.providers[0]?.headers).toEqual([
+      { name: 'X-API-Key', value: 'one' },
+    ]);
   });
 
   it('clamps and rounds the suggestion count', () => {

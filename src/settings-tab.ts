@@ -1,7 +1,11 @@
 import { Notice, PluginSettingTab, Setting } from 'obsidian';
 import type { App } from 'obsidian';
 import type InlineWritingAssistantPlugin from './main';
-import { isReasoningEffort, REASONING_EFFORT_OPTIONS } from './types';
+import {
+  isReasoningEffort,
+  REASONING_EFFORT_OPTIONS,
+  type LlmProvider,
+} from './types';
 import { OpenAICompatibleClient } from './llm/client';
 import { toAssistantError } from './llm/errors';
 import { obsidianTransport } from './llm/obsidian-transport';
@@ -22,73 +26,43 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       .setHeading();
 
     new Setting(this.containerEl)
-      .setName('Base URL')
-      .setDesc('HTTP or HTTPS URL for an OpenAI-compatible server.')
-      .addText((text) =>
-        text
-          .setPlaceholder('http://127.0.0.1:1234')
-          .setValue(this.plugin.settings.llm.baseUrl)
-          .onChange(async (value) => {
-            this.plugin.settings.llm.baseUrl = value.trim();
-            await this.plugin.saveSettings();
-          }),
-      );
-
-    new Setting(this.containerEl)
-      .setName('Endpoint')
-      .setDesc('Chat completions path, beginning with a slash.')
-      .addText((text) =>
-        text
-          .setPlaceholder('/v1/chat/completions')
-          .setValue(this.plugin.settings.llm.endpoint)
-          .onChange(async (value) => {
-            this.plugin.settings.llm.endpoint = value.trim();
-            await this.plugin.saveSettings();
-          }),
-      );
-
-    new Setting(this.containerEl)
-      .setName('Model')
-      .setDesc('Model identifier exposed by the configured server.')
-      .addText((text) =>
-        text
-          .setValue(this.plugin.settings.llm.model)
-          .onChange(async (value) => {
-            this.plugin.settings.llm.model = value.trim();
-            await this.plugin.saveSettings();
-          }),
-      );
-
-    new Setting(this.containerEl)
-      .setName('Reasoning effort')
-      .setDesc('Sent as reasoning_effort with each assistant request.')
+      .setName('Default provider')
+      .setDesc('Used by notes that do not select a provider.')
       .addDropdown((dropdown) => {
-        for (const [value, label] of REASONING_EFFORT_OPTIONS)
-          dropdown.addOption(value, label);
+        for (const provider of this.plugin.settings.providers)
+          dropdown.addOption(provider.id, provider.name);
         return dropdown
-          .setValue(this.plugin.settings.llm.reasoningEffort)
+          .setValue(this.plugin.settings.defaultProviderId)
           .onChange(async (value) => {
-            if (!isReasoningEffort(value)) return;
-            this.plugin.settings.llm.reasoningEffort = value;
+            if (!this.plugin.settings.providers.some(({ id }) => id === value))
+              return;
+            this.plugin.settings.defaultProviderId = value;
             await this.plugin.saveSettings();
           });
       });
 
     new Setting(this.containerEl)
-      .setName('API key')
-      .setDesc(
-        'Stored as plaintext in plugin data.json. Syncing .obsidian may sync this key.',
-      )
-      .addText((text) => {
-        text.inputEl.type = 'password';
-        text
-          .setValue(this.plugin.settings.llm.apiKey)
-          .onChange(async (value) => {
-            this.plugin.settings.llm.apiKey = value;
-            await this.plugin.saveSettings();
+      .setName('Providers')
+      .setHeading()
+      .addButton((button) =>
+        button.setButtonText('Add provider').onClick(async () => {
+          this.plugin.settings.providers.push({
+            id: `provider-${crypto.randomUUID()}`,
+            name: 'New provider',
+            baseUrl: 'http://127.0.0.1:1234',
+            endpoint: '/v1/chat/completions',
+            model: '',
+            reasoningEffort: '',
+            headers: [],
           });
-      });
+          await this.plugin.saveSettings();
+          this.display();
+        }),
+      );
+    for (const [index, provider] of this.plugin.settings.providers.entries())
+      this.renderProvider(provider, index);
 
+    new Setting(this.containerEl).setName('Behavior').setHeading();
     new Setting(this.containerEl)
       .setName('Suggestion count')
       .setDesc('Number of alternatives or continuations, from 1 through 5.')
@@ -113,39 +87,6 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
             this.plugin.settings.ui.showSelectionChip = value;
             await this.plugin.saveSettings();
           }),
-      );
-
-    new Setting(this.containerEl)
-      .setName('Test connection')
-      .setDesc(
-        'Sends a fixed diagnostic message. Note text and document context are not sent.',
-      )
-      .addButton((button) =>
-        button.setButtonText('Test').onClick(async () => {
-          button.setDisabled(true).setButtonText('Testing...');
-          const started = performance.now();
-          try {
-            const client = new OpenAICompatibleClient(
-              this.plugin.settings.llm,
-              obsidianTransport,
-            );
-            await client.complete([
-              { role: 'system', content: PROMPT_SYSTEM_MESSAGE },
-              {
-                role: 'user',
-                content:
-                  'Return a short JSON object confirming the connection.',
-              },
-            ]);
-            new Notice(
-              `Connection succeeded in ${Math.round(performance.now() - started)} ms.`,
-            );
-          } catch (error) {
-            new Notice(toAssistantError(error).message);
-          } finally {
-            button.setDisabled(false).setButtonText('Test');
-          }
-        }),
       );
 
     this.containerEl.createEl('p', {
@@ -232,5 +173,174 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
         this.display();
       }),
     );
+  }
+
+  private renderProvider(provider: LlmProvider, index: number): void {
+    const container = this.containerEl.createDiv({
+      cls: 'inline-writing-assistant-provider-card',
+    });
+    new Setting(container)
+      .setClass('inline-writing-assistant-provider-heading')
+      .setName(provider.name || 'Untitled provider')
+      .addExtraButton((button) =>
+        button
+          .setIcon('trash')
+          .setTooltip('Delete provider')
+          .setDisabled(this.plugin.settings.providers.length === 1)
+          .onClick(async () => {
+            this.plugin.settings.providers.splice(index, 1);
+            if (this.plugin.settings.defaultProviderId === provider.id)
+              this.plugin.settings.defaultProviderId =
+                this.plugin.settings.providers[0]!.id;
+            for (const override of Object.values(
+              this.plugin.settings.documentLlmOverrides,
+            )) {
+              if (override.providerId !== provider.id) continue;
+              delete override.providerId;
+              delete override.model;
+              delete override.reasoningEffort;
+            }
+            await this.plugin.saveSettings();
+            this.display();
+          }),
+      );
+
+    new Setting(container).setName('Name').addText((text) =>
+      text.setValue(provider.name).onChange(async (value) => {
+        provider.name = value.trim();
+        await this.plugin.saveSettings();
+      }),
+    );
+    new Setting(container)
+      .setName('Base URL')
+      .setDesc('HTTP or HTTPS URL for an OpenAI-compatible server.')
+      .addText((text) =>
+        text
+          .setPlaceholder('http://127.0.0.1:1234')
+          .setValue(provider.baseUrl)
+          .onChange(async (value) => {
+            provider.baseUrl = value.trim();
+            await this.plugin.saveSettings();
+          }),
+      );
+    new Setting(container)
+      .setName('Endpoint')
+      .setDesc('Chat completions path, beginning with a slash.')
+      .addText((text) =>
+        text
+          .setPlaceholder('/v1/chat/completions')
+          .setValue(provider.endpoint)
+          .onChange(async (value) => {
+            provider.endpoint = value.trim();
+            await this.plugin.saveSettings();
+          }),
+      );
+    new Setting(container)
+      .setName('Model')
+      .setDesc('Default model identifier for this provider.')
+      .addText((text) =>
+        text.setValue(provider.model).onChange(async (value) => {
+          provider.model = value.trim();
+          await this.plugin.saveSettings();
+        }),
+      );
+    new Setting(container)
+      .setName('Reasoning effort')
+      .setDesc('Default reasoning_effort for this provider.')
+      .addDropdown((dropdown) => {
+        for (const [value, label] of REASONING_EFFORT_OPTIONS)
+          dropdown.addOption(value, label);
+        return dropdown
+          .setValue(provider.reasoningEffort)
+          .onChange(async (value) => {
+            if (!isReasoningEffort(value)) return;
+            provider.reasoningEffort = value;
+            await this.plugin.saveSettings();
+          });
+      });
+
+    for (const [headerIndex, header] of provider.headers.entries())
+      new Setting(container)
+        .setName(headerIndex === 0 ? 'Headers' : '')
+        .setDesc(
+          headerIndex === 0
+            ? 'Values are stored as plaintext in plugin data.json.'
+            : '',
+        )
+        .addText((text) => {
+          text.inputEl.setAttribute('aria-label', 'Header name');
+          text
+            .setPlaceholder('Header name')
+            .setValue(header.name)
+            .onChange(async (value) => {
+              header.name = value.trim();
+              await this.plugin.saveSettings();
+            });
+        })
+        .addText((text) => {
+          text.inputEl.type = 'password';
+          text.inputEl.setAttribute('aria-label', 'Header value');
+          text
+            .setPlaceholder('Header value')
+            .setValue(header.value)
+            .onChange(async (value) => {
+              header.value = value;
+              await this.plugin.saveSettings();
+            });
+        })
+        .addExtraButton((button) =>
+          button
+            .setIcon('trash')
+            .setTooltip('Delete header')
+            .onClick(async () => {
+              provider.headers.splice(headerIndex, 1);
+              await this.plugin.saveSettings();
+              this.display();
+            }),
+        );
+    new Setting(container)
+      .setName(provider.headers.length === 0 ? 'Headers' : 'Add header')
+      .setDesc(
+        provider.headers.length === 0
+          ? 'Header values are stored as plaintext in plugin data.json.'
+          : '',
+      )
+      .addButton((button) =>
+        button.setButtonText('Add').onClick(async () => {
+          provider.headers.push({ name: '', value: '' });
+          await this.plugin.saveSettings();
+          this.display();
+        }),
+      );
+    new Setting(container)
+      .setName('Test connection')
+      .setDesc('Sends a fixed diagnostic message without note content.')
+      .addButton((button) =>
+        button.setButtonText('Test').onClick(async () => {
+          button.setDisabled(true).setButtonText('Testing...');
+          const started = performance.now();
+          try {
+            const client = new OpenAICompatibleClient(
+              provider,
+              obsidianTransport,
+            );
+            await client.complete([
+              { role: 'system', content: PROMPT_SYSTEM_MESSAGE },
+              {
+                role: 'user',
+                content:
+                  'Return a short JSON object confirming the connection.',
+              },
+            ]);
+            new Notice(
+              `Connection succeeded in ${Math.round(performance.now() - started)} ms.`,
+            );
+          } catch (error) {
+            new Notice(toAssistantError(error).message);
+          } finally {
+            button.setDisabled(false).setButtonText('Test');
+          }
+        }),
+      );
   }
 }

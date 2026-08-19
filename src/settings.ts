@@ -4,24 +4,32 @@ import type { LoadedConversation } from './context/conversation';
 import {
   isReasoningEffort,
   type DocumentLlmOverride,
+  type LlmProvider,
   type PluginSettings,
+  type ProviderHeader,
   type ReasoningEffort,
   type UserAction,
 } from './types';
 
-export const SETTINGS_VERSION = 5 as const;
+export const SETTINGS_VERSION = 6 as const;
+export const DEFAULT_PROVIDER_ID = 'default-provider';
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
 
+export const DEFAULT_PROVIDER: LlmProvider = {
+  id: DEFAULT_PROVIDER_ID,
+  name: 'Default',
+  baseUrl: 'http://127.0.0.1:1234',
+  endpoint: '/v1/chat/completions',
+  model: '',
+  reasoningEffort: '',
+  headers: [],
+};
+
 export const DEFAULT_SETTINGS: PluginSettings = {
   version: SETTINGS_VERSION,
-  llm: {
-    baseUrl: 'http://127.0.0.1:1234',
-    endpoint: '/v1/chat/completions',
-    model: '',
-    apiKey: '',
-    reasoningEffort: '',
-  },
+  providers: [{ ...DEFAULT_PROVIDER, headers: [] }],
+  defaultProviderId: DEFAULT_PROVIDER_ID,
   defaults: {
     suggestionCount: 3,
   },
@@ -53,9 +61,7 @@ function boundedInteger(
 }
 
 function reasoningEffortValue(value: unknown): ReasoningEffort {
-  return isReasoningEffort(value)
-    ? value
-    : DEFAULT_SETTINGS.llm.reasoningEffort;
+  return isReasoningEffort(value) ? value : DEFAULT_PROVIDER.reasoningEffort;
 }
 
 function optionalReasoningEffort(value: unknown): ReasoningEffort | undefined {
@@ -64,12 +70,18 @@ function optionalReasoningEffort(value: unknown): ReasoningEffort | undefined {
 
 function migrateDocumentLlmOverrides(
   value: unknown,
+  providerIds: ReadonlySet<string>,
 ): Record<string, DocumentLlmOverride> {
   if (!isRecord(value)) return {};
   return Object.fromEntries(
     Object.entries(value).flatMap(([path, candidate]) => {
       if (!path || !isRecord(candidate)) return [];
       const override: DocumentLlmOverride = {};
+      if (
+        typeof candidate.providerId === 'string' &&
+        providerIds.has(candidate.providerId)
+      )
+        override.providerId = candidate.providerId;
       if (typeof candidate.model === 'string' && candidate.model.trim())
         override.model = candidate.model.trim();
       const effort = optionalReasoningEffort(candidate.reasoningEffort);
@@ -77,6 +89,92 @@ function migrateDocumentLlmOverrides(
       return Object.keys(override).length > 0 ? [[path, override]] : [];
     }),
   );
+}
+
+function validHeaders(value: unknown): ProviderHeader[] {
+  if (!Array.isArray(value)) return [];
+  const names = new Set<string>(['content-type']);
+  return value.flatMap((candidate) => {
+    if (!isRecord(candidate)) return [];
+    const name = stringValue(candidate.name, '').trim();
+    const normalized = name.toLowerCase();
+    if (
+      !name ||
+      !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) ||
+      names.has(normalized)
+    )
+      return [];
+    names.add(normalized);
+    return [{ name, value: stringValue(candidate.value, '') }];
+  });
+}
+
+function migrateProvider(
+  value: unknown,
+  fallbackId: string,
+  fallbackName: string,
+): LlmProvider | undefined {
+  if (!isRecord(value)) return undefined;
+  const candidateBaseUrl = stringValue(
+    value.baseUrl,
+    DEFAULT_PROVIDER.baseUrl,
+  ).trim();
+  const baseUrl = validateAndJoinEndpoint(
+    candidateBaseUrl,
+    DEFAULT_PROVIDER.endpoint,
+  ).valid
+    ? candidateBaseUrl
+    : DEFAULT_PROVIDER.baseUrl;
+  const candidateEndpoint = stringValue(
+    value.endpoint,
+    DEFAULT_PROVIDER.endpoint,
+  ).trim();
+  const endpoint = validateAndJoinEndpoint(baseUrl, candidateEndpoint).valid
+    ? candidateEndpoint
+    : DEFAULT_PROVIDER.endpoint;
+  return {
+    id: stringValue(value.id, fallbackId).trim() || fallbackId,
+    name: stringValue(value.name, fallbackName).trim() || fallbackName,
+    baseUrl,
+    endpoint,
+    model: stringValue(value.model, '').trim(),
+    reasoningEffort: reasoningEffortValue(value.reasoningEffort),
+    headers: validHeaders(value.headers),
+  };
+}
+
+function migrateProviders(root: Record<string, unknown>): LlmProvider[] {
+  const candidates = Array.isArray(root.providers)
+    ? root.providers
+    : root.llm === undefined
+      ? []
+      : [root.llm];
+  const ids = new Set<string>();
+  const providers = candidates.flatMap((candidate, index) => {
+    const provider = migrateProvider(
+      candidate,
+      index === 0 ? DEFAULT_PROVIDER_ID : `provider-${index + 1}`,
+      index === 0 ? 'Default' : `Provider ${index + 1}`,
+    );
+    if (!provider) return [];
+    let id = provider.id;
+    let suffix = 2;
+    while (ids.has(id)) id = `${provider.id}-${suffix++}`;
+    provider.id = id;
+    ids.add(id);
+    if (!Array.isArray(root.providers) && isRecord(candidate)) {
+      const apiKey = stringValue(candidate.apiKey, '');
+      if (apiKey)
+        provider.headers.push({
+          name: 'Authorization',
+          value: `Bearer ${apiKey}`,
+        });
+    }
+    return [provider];
+  });
+  return providers.length > 0
+    ? providers
+    : [{ ...DEFAULT_PROVIDER, headers: [] }];
 }
 
 function defaultId(): string {
@@ -150,36 +248,19 @@ export function migrateSettings(
   makeId: () => string = defaultId,
 ): PluginSettings {
   const root = isRecord(stored) ? stored : {};
-  const llm = isRecord(root.llm) ? root.llm : {};
   const defaults = isRecord(root.defaults) ? root.defaults : {};
   const ui = isRecord(root.ui) ? root.ui : {};
-  const candidateBaseUrl = stringValue(
-    llm.baseUrl,
-    DEFAULT_SETTINGS.llm.baseUrl,
-  ).trim();
-  const baseUrl = validateAndJoinEndpoint(
-    candidateBaseUrl,
-    DEFAULT_SETTINGS.llm.endpoint,
-  ).valid
-    ? candidateBaseUrl
-    : DEFAULT_SETTINGS.llm.baseUrl;
-  const candidateEndpoint = stringValue(
-    llm.endpoint,
-    DEFAULT_SETTINGS.llm.endpoint,
-  ).trim();
-  const endpoint = validateAndJoinEndpoint(baseUrl, candidateEndpoint).valid
-    ? candidateEndpoint
-    : DEFAULT_SETTINGS.llm.endpoint;
+  const providers = migrateProviders(root);
+  const providerIds = new Set(providers.map(({ id }) => id));
+  const candidateDefault = stringValue(root.defaultProviderId, '');
+  const defaultProviderId = providerIds.has(candidateDefault)
+    ? candidateDefault
+    : providers[0]!.id;
 
   return {
     version: SETTINGS_VERSION,
-    llm: {
-      baseUrl,
-      endpoint,
-      model: stringValue(llm.model, DEFAULT_SETTINGS.llm.model).trim(),
-      apiKey: stringValue(llm.apiKey, DEFAULT_SETTINGS.llm.apiKey),
-      reasoningEffort: reasoningEffortValue(llm.reasoningEffort),
-    },
+    providers,
+    defaultProviderId,
     defaults: {
       suggestionCount: boundedInteger(
         defaults.suggestionCount,
@@ -201,6 +282,7 @@ export function migrateSettings(
     ),
     documentLlmOverrides: migrateDocumentLlmOverrides(
       root.documentLlmOverrides,
+      providerIds,
     ),
   };
 }

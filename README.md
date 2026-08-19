@@ -24,12 +24,12 @@ The request is a non-streaming OpenAI chat completions request:
 }
 ```
 
-Any generic OpenAI-compatible server can be used by changing the HTTP or HTTPS
-base URL, endpoint, model, and optional API key. Reasoning effort supports
-`none`, `low`, `medium`, `high`, `xhigh`, and `max`; **Endpoint default** omits
-`reasoning_effort`. Requests do not use streaming, provider SDKs, `n`, or
-provider-specific response-format fields. Authorization is omitted when the API
-key is empty.
+Settings support multiple named OpenAI-compatible providers. Each provider has
+its own HTTP or HTTPS base URL, endpoint, model, reasoning effort, and custom
+request headers. Choose one provider as the global default. Reasoning effort
+supports `none`, `low`, `medium`, `high`, `xhigh`, and `max`; **Endpoint
+default** omits `reasoning_effort`. Requests do not use streaming, provider
+SDKs, `n`, or provider-specific response-format fields.
 
 ## Using the assistant
 
@@ -70,11 +70,12 @@ All markers are validated and replaced in one editor transaction, so one undo
 restores every marker. Any malformed response or changed marker prevents the
 entire edit.
 
-Use **Document context** to open the right-side context view for the active
-note. Context is stored in plugin data by note path and follows note renames.
-The panel also provides per-note model and reasoning effort settings. Each note
-inherits the global values until an override is selected. The mappings are
-removed when a note is deleted.
+Use **Writing assistant** to open the right-side view for the active note.
+Context is stored in plugin data by note path and follows note renames. The
+panel also provides per-note provider, model, and reasoning effort settings.
+Each note inherits the global provider and its defaults until an override is
+selected. Choosing another provider clears the note's model and reasoning
+overrides. The mappings are removed when a note is deleted.
 
 On Obsidian Desktop, the same view accepts an absolute path to a Claude Code or
 Pi session JSONL file. Attaching it stores a cleaned snapshot containing user
@@ -90,7 +91,7 @@ Commands use these stable IDs:
 - `run-action`: open the shared action chooser
 - `continue-sentence`: suggest text to insert at the cursor
 - `fill-blanks`: fill valid markers in the active Markdown note
-- `open-document-context`: open context for the active note
+- `open-document-context`: open Writing assistant for the active note
 
 No default hotkey is assigned. `Mod+Shift+Space` is a suggested user-assigned
 hotkey for `open-assistant`.
@@ -118,15 +119,15 @@ manifest, and its saved context. **Test connection** sends a fixed diagnostic
 message without note text or document context.
 
 The plugin reads the active note and any conversation JSONL path explicitly
-attached in the document context view. It does not scan the vault or agent
+attached in the Writing assistant view. It does not scan the vault or agent
 history, collect telemetry, execute remote code, or log prompts, note contents,
-context, model responses, or API keys. Model output is rendered and inserted as
-plain text.
+context, model responses, or header values. Model output is rendered and
+inserted as plain text.
 
-API keys, per-document context, and cleaned conversation snapshots are stored as
-plaintext in the plugin's `data.json`. Syncing the `.obsidian` directory may
-sync this file and its contents. The configured server receives request content
-under that server's own privacy and retention policy.
+Provider header values, per-document context, and cleaned conversation snapshots
+are stored as plaintext in the plugin's `data.json`. Syncing the `.obsidian`
+directory may sync this file and its contents. The configured server receives
+request content under that server's own privacy and retention policy.
 
 Before applying a suggestion, the plugin verifies the active file, invoking
 editor, exact range, and original selected text. Before filling blanks, it
