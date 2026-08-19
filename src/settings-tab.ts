@@ -12,6 +12,8 @@ import { obsidianTransport } from './llm/obsidian-transport';
 import { PROMPT_SYSTEM_MESSAGE } from './prompts/templates';
 
 export class InlineWritingAssistantSettingTab extends PluginSettingTab {
+  private readonly collapsedProviders = new Set<string>();
+
   constructor(
     app: App,
     private readonly plugin: InlineWritingAssistantPlugin,
@@ -179,15 +181,47 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
     const container = this.containerEl.createDiv({
       cls: 'inline-writing-assistant-provider-card',
     });
+    container.classList.toggle(
+      'is-collapsed',
+      this.collapsedProviders.has(provider.id),
+    );
     new Setting(container)
       .setClass('inline-writing-assistant-provider-heading')
       .setName(provider.name || 'Untitled provider')
+      .addExtraButton((button) => {
+        const renderState = (): void => {
+          const collapsed = this.collapsedProviders.has(provider.id);
+          button
+            .setIcon(collapsed ? 'chevron-right' : 'chevron-down')
+            .setTooltip(collapsed ? 'Expand provider' : 'Collapse provider');
+          button.extraSettingsEl.setAttribute(
+            'aria-expanded',
+            String(!collapsed),
+          );
+          button.extraSettingsEl.setAttribute(
+            'aria-label',
+            collapsed ? 'Expand provider' : 'Collapse provider',
+          );
+        };
+        renderState();
+        button.onClick(() => {
+          if (this.collapsedProviders.has(provider.id))
+            this.collapsedProviders.delete(provider.id);
+          else this.collapsedProviders.add(provider.id);
+          container.classList.toggle(
+            'is-collapsed',
+            this.collapsedProviders.has(provider.id),
+          );
+          renderState();
+        });
+      })
       .addExtraButton((button) =>
         button
           .setIcon('trash')
           .setTooltip('Delete provider')
           .setDisabled(this.plugin.settings.providers.length === 1)
           .onClick(async () => {
+            this.collapsedProviders.delete(provider.id);
             for (const header of provider.headers)
               this.app.secretStorage.setSecret(header.secretId, '');
             this.plugin.settings.providers.splice(index, 1);
@@ -207,13 +241,16 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(container).setName('Name').addText((text) =>
+    const body = container.createDiv({
+      cls: 'inline-writing-assistant-provider-body',
+    });
+    new Setting(body).setName('Name').addText((text) =>
       text.setValue(provider.name).onChange(async (value) => {
         provider.name = value.trim();
         await this.plugin.saveSettings();
       }),
     );
-    new Setting(container)
+    new Setting(body)
       .setName('Base URL')
       .setDesc('HTTP or HTTPS URL for an OpenAI-compatible server.')
       .addText((text) =>
@@ -225,7 +262,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           }),
       );
-    new Setting(container)
+    new Setting(body)
       .setName('Endpoint')
       .setDesc('Chat completions path, beginning with a slash.')
       .addText((text) =>
@@ -237,7 +274,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           }),
       );
-    new Setting(container)
+    new Setting(body)
       .setName('Model')
       .setDesc('Default model identifier for this provider.')
       .addText((text) =>
@@ -246,7 +283,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         }),
       );
-    new Setting(container)
+    new Setting(body)
       .setName('Reasoning effort')
       .setDesc('Default reasoning_effort for this provider.')
       .addDropdown((dropdown) => {
@@ -262,7 +299,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       });
 
     for (const [headerIndex, header] of provider.headers.entries())
-      new Setting(container)
+      new Setting(body)
         .setName(headerIndex === 0 ? 'Headers' : '')
         .setDesc(
           headerIndex === 0
@@ -302,7 +339,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
               this.display();
             }),
         );
-    new Setting(container)
+    new Setting(body)
       .setName(provider.headers.length === 0 ? 'Headers' : 'Add header')
       .setDesc(
         provider.headers.length === 0
@@ -319,7 +356,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
           this.display();
         }),
       );
-    new Setting(container)
+    new Setting(body)
       .setName('Test connection')
       .setDesc('Sends a fixed diagnostic message without note content.')
       .addButton((button) =>

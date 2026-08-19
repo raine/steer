@@ -11,15 +11,17 @@
   overflow: hidden;
 }
 
-.inline-writing-assistant-provider-card > .setting-item {
+.inline-writing-assistant-provider-body > .setting-item {
   background: transparent;
   border: 0;
   border-radius: 0;
+  border-top: 1px solid var(--background-modifier-border);
   margin: 0;
 }
 
-.inline-writing-assistant-provider-card > .setting-item + .setting-item {
-  border-top: 1px solid var(--background-modifier-border);
+.inline-writing-assistant-provider-card.is-collapsed
+  .inline-writing-assistant-provider-body {
+  display: none;
 }
 
 .inline-writing-assistant-provider-heading {
