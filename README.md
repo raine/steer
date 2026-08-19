@@ -35,15 +35,16 @@ The command palette, a user-assigned hotkey, and the editor context menu provide
 the same actions. **Alternatives** is always first. Editable custom actions live
 in settings, where they can be created, reordered, edited, and deleted.
 
-Use three underscores when the missing text can be inferred from its
+Use three question marks when the missing text can be inferred from its
 surroundings:
 
 ```markdown
-The release is ___ for teams with large projects.
+The release is ??? for teams with large projects.
 ```
 
-A line containing only `___` remains a Markdown horizontal rule and is ignored.
-`{{fill}}` is also accepted as an explicit blank marker.
+The shorthand must appear at a word boundary, so ordinary text ending in
+question marks is ignored. `{{fill}}` is also accepted as an explicit blank
+marker.
 
 Add a description when the blank needs more direction:
 

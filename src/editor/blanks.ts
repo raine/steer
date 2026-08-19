@@ -6,7 +6,7 @@ export const MAX_FILL_LENGTH = 2_000;
 const PREFIX = '{{fill';
 const OPEN = '{{fill:';
 const SIMPLE = '{{fill}}';
-const SHORTHAND = '___';
+const SHORTHAND = '???';
 
 export interface ParsedBlank {
   id: string;
@@ -146,13 +146,14 @@ function nextMarker(document: string, cursor: number): number {
   return Math.min(described, shorthand);
 }
 
-function isStandaloneShorthand(document: string, from: number): boolean {
-  const lineStart = document.lastIndexOf('\n', from - 1) + 1;
-  const lineEnd = document.indexOf('\n', from + SHORTHAND.length);
-  return (
-    document.slice(lineStart, lineEnd < 0 ? undefined : lineEnd).trim() ===
-    SHORTHAND
-  );
+function isBoundedShorthand(document: string, from: number): boolean {
+  const before = document[from - 1];
+  const after = document[from + SHORTHAND.length];
+  if (before === '?' || after === '?') return false;
+  const startsAtBoundary = before === undefined || /[\s([{"'“‘]/.test(before);
+  const endsAtBoundary =
+    after === undefined || /[\s.,;:!?)\]}"'”’]/.test(after);
+  return startsAtBoundary && endsAtBoundary;
 }
 
 export function parseBlanks(document: string): ParsedBlank[] {
@@ -172,9 +173,7 @@ export function parseBlanks(document: string): ParsedBlank[] {
     let label: string;
     let to: number;
     if (shorthand) {
-      const bounded =
-        document[from - 1] !== '_' && document[from + SHORTHAND.length] !== '_';
-      if (!bounded || isStandaloneShorthand(document, from)) {
+      if (!isBoundedShorthand(document, from)) {
         cursor = from + SHORTHAND.length;
         continue;
       }
@@ -235,7 +234,7 @@ export function captureBlanks(
   }));
   if (blanks.length === 0)
     invalidBlank(
-      'Add at least one ___, {{fill}}, or {{fill: description}} marker.',
+      'Add at least one ???, {{fill}}, or {{fill: description}} marker.',
     );
   return { requestId, filePath, editor, document, blanks };
 }

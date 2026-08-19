@@ -56,22 +56,22 @@ describe('parseBlanks', () => {
     ]);
   });
 
-  it('supports three underscores as a shorthand blank', () => {
-    expect(parseBlanks('Before ___ after')).toEqual([
+  it('supports three question marks as a shorthand blank', () => {
+    expect(parseBlanks('Before ??? after')).toEqual([
       {
         id: 'b1',
         label: '',
-        marker: '___',
+        marker: '???',
         from: 7,
         to: 10,
       },
     ]);
   });
 
-  it('ignores thematic breaks, longer underscore runs, and excluded shorthand', () => {
+  it('requires shorthand boundaries and excludes shorthand in metadata and code', () => {
     const document =
-      '---\nx: ___\n---\n`___`\n```md\n___\n```\n\n___\n\nKeep ____ unchanged.\nUse ___ here.';
-    expect(parseBlanks(document).map((blank) => blank.marker)).toEqual(['___']);
+      '---\nx: ???\n---\n`???`\n```md\n???\n```\nWhy???\nKeep ???? unchanged.\nUse ??? here.';
+    expect(parseBlanks(document).map((blank) => blank.marker)).toEqual(['???']);
   });
 
   it('excludes frontmatter, fenced code, and inline code', () => {
@@ -132,7 +132,7 @@ describe('fill response and application', () => {
       '{"fills":{"b1":"X","b2":"   "}}',
       '{"fills":{"b1":"X","b2":"{{fill: bad}}"}}',
       '{"fills":{"b1":"X","b2":"{{fill}}"}}',
-      '{"fills":{"b1":"X","b2":"___"}}',
+      '{"fills":{"b1":"X","b2":"???"}}',
       '```json\n{"fills":{"b1":"X","b2":"Y"}}\n```',
     ])
       expect(() => parseFills(content, blanks)).toThrow();

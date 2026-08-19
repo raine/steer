@@ -43,7 +43,7 @@ export function parseFills(
       !value.trim() ||
       value.length > MAX_FILL_LENGTH ||
       value.includes('{{fill') ||
-      value.includes('___')
+      value.includes('???')
     )
       return invalidFills();
     result[id] = value;
