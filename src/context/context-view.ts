@@ -60,10 +60,6 @@ export class DocumentContextView extends ItemView {
       cls: 'inline-writing-assistant-context-count',
       text: '0 characters',
     });
-    content.createEl('p', {
-      cls: 'inline-writing-assistant-context-disclosure',
-      text: 'This context is sent only when you explicitly run an assistant operation for this note.',
-    });
     this.textarea.addEventListener('input', () => {
       this.updateCount();
       if (this.saveTimer !== undefined) clearTimeout(this.saveTimer);
@@ -140,7 +136,7 @@ export class DocumentContextView extends ItemView {
       text: 'Override the global model and reasoning effort for this note.',
     });
 
-    const model = this.createSettingRow(content, 'Model');
+    const model = this.createSettingRow(content, 'Model', true);
     this.modelDescription = model.description;
     this.modelInput = model.control.createEl('input', {
       type: 'text',
@@ -168,9 +164,10 @@ export class DocumentContextView extends ItemView {
   private createSettingRow(
     content: HTMLElement,
     name: string,
+    stacked = false,
   ): { description: HTMLElement; control: HTMLElement } {
     const row = content.createDiv({
-      cls: 'setting-item inline-writing-assistant-request-setting',
+      cls: `setting-item inline-writing-assistant-request-setting${stacked ? ' is-stacked' : ''}`,
     });
     const info = row.createDiv({ cls: 'setting-item-info' });
     info.createDiv({ cls: 'setting-item-name', text: name });

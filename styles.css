@@ -1,5 +1,4 @@
-.inline-writing-assistant-settings-disclosure,
-.inline-writing-assistant-context-disclosure {
+.inline-writing-assistant-settings-disclosure {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
 }
@@ -266,12 +265,12 @@
   margin-block-start: var(--size-4-6);
 }
 
-.inline-writing-assistant-request-setting {
+.inline-writing-assistant-request-setting.is-stacked {
   align-items: flex-start;
   flex-direction: column;
 }
 
-.inline-writing-assistant-request-setting .setting-item-control {
+.inline-writing-assistant-request-setting.is-stacked .setting-item-control {
   width: 100%;
 }
 
@@ -279,6 +278,11 @@
 .inline-writing-assistant-request-setting .setting-item-control select {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.inline-writing-assistant-request-setting.is-stacked
+  .setting-item-control
+  input {
   width: 100%;
 }
 
