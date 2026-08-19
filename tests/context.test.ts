@@ -122,6 +122,25 @@ describe('DocumentContextStore', () => {
     expect(store.getLlmOverride('renamed/note.md')).toBeUndefined();
   });
 
+  it('resolves provider header secrets without exposing them in settings', () => {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    settings.providers[0]!.headers = [
+      { name: 'X-API-Key', secretId: 'provider-secret' },
+    ];
+    const store = new DocumentContextStore(
+      settings,
+      () => Promise.resolve(),
+      (id) => (id === 'provider-secret' ? 'secret-value' : null),
+    );
+
+    expect(settings.providers[0]!.headers).toEqual([
+      { name: 'X-API-Key', secretId: 'provider-secret' },
+    ]);
+    expect(store.getResolvedLlm('note.md').headers).toEqual([
+      { name: 'X-API-Key', value: 'secret-value' },
+    ]);
+  });
+
   it('renames and deletes attached conversations with their notes', async () => {
     const settings = structuredClone(DEFAULT_SETTINGS);
     settings.conversationContexts['folder/note.md'] = {

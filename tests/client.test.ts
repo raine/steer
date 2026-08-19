@@ -52,6 +52,26 @@ describe('OpenAICompatibleClient', () => {
     ).not.toHaveProperty('reasoning_effort');
   });
 
+  it('rejects a missing header secret before transport', async () => {
+    const transport = vi.fn<LlmTransport>();
+    await expect(
+      new OpenAICompatibleClient(
+        {
+          ...settings,
+          headers: [{ name: 'X-API-Key', value: '' }],
+        },
+        transport,
+      ).complete(messages),
+    ).rejects.toMatchObject({
+      detail: {
+        kind: 'config',
+        message:
+          'Enter a value for the X-API-Key header in Writing Assistant settings.',
+      },
+    });
+    expect(transport).not.toHaveBeenCalled();
+  });
+
   it.each([
     [401, 'The endpoint rejected the API key.'],
     [404, 'Check the endpoint path and model name.'],

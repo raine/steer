@@ -124,10 +124,12 @@ history, collect telemetry, execute remote code, or log prompts, note contents,
 context, model responses, or header values. Model output is rendered and
 inserted as plain text.
 
-Provider header values, per-document context, and cleaned conversation snapshots
-are stored as plaintext in the plugin's `data.json`. Syncing the `.obsidian`
-directory may sync this file and its contents. The configured server receives
-request content under that server's own privacy and retention policy.
+Provider header values are stored through Obsidian's secret storage. Provider
+settings contain only secret identifiers. Per-document context and cleaned
+conversation snapshots are stored as plaintext in the plugin's `data.json`.
+Syncing the `.obsidian` directory may sync this file and its contents. The
+configured server receives request content under that server's own privacy and
+retention policy.
 
 Before applying a suggestion, the plugin verifies the active file, invoking
 editor, exact range, and original selected text. Before filling blanks, it

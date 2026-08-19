@@ -11,7 +11,7 @@ import {
   type UserAction,
 } from './types';
 
-export const SETTINGS_VERSION = 6 as const;
+export const SETTINGS_VERSION = 7 as const;
 export const DEFAULT_PROVIDER_ID = 'default-provider';
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
@@ -98,14 +98,16 @@ function validHeaders(value: unknown): ProviderHeader[] {
     if (!isRecord(candidate)) return [];
     const name = stringValue(candidate.name, '').trim();
     const normalized = name.toLowerCase();
+    const secretId = stringValue(candidate.secretId, '').trim();
     if (
       !name ||
       !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) ||
+      !/^[a-z0-9-]+$/.test(secretId) ||
       names.has(normalized)
     )
       return [];
     names.add(normalized);
-    return [{ name, value: stringValue(candidate.value, '') }];
+    return [{ name, secretId }];
   });
 }
 
@@ -162,14 +164,6 @@ function migrateProviders(root: Record<string, unknown>): LlmProvider[] {
     while (ids.has(id)) id = `${provider.id}-${suffix++}`;
     provider.id = id;
     ids.add(id);
-    if (!Array.isArray(root.providers) && isRecord(candidate)) {
-      const apiKey = stringValue(candidate.apiKey, '');
-      if (apiKey)
-        provider.headers.push({
-          name: 'Authorization',
-          value: `Bearer ${apiKey}`,
-        });
-    }
     return [provider];
   });
   return providers.length > 0

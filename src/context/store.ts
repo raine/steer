@@ -4,6 +4,7 @@ import type {
   LlmProvider,
   PluginSettings,
   ReasoningEffort,
+  ResolvedLlmProvider,
 } from '../types';
 
 const CONVERSATION_NOTICE = [
@@ -15,6 +16,7 @@ export class DocumentContextStore {
   constructor(
     private readonly settings: PluginSettings,
     private readonly save: () => Promise<void>,
+    private readonly getSecret: (id: string) => string | null = () => null,
   ) {}
 
   get(path: string): string {
@@ -60,14 +62,17 @@ export class DocumentContextStore {
     return this.settings.documentLlmOverrides[path];
   }
 
-  getResolvedLlm(path: string): LlmProvider {
+  getResolvedLlm(path: string): ResolvedLlmProvider {
     const provider = this.getProvider(path);
     const override = this.getLlmOverride(path);
     return {
       ...provider,
       model: override?.model ?? provider.model,
       reasoningEffort: override?.reasoningEffort ?? provider.reasoningEffort,
-      headers: provider.headers.map((header) => ({ ...header })),
+      headers: provider.headers.map((header) => ({
+        name: header.name,
+        value: this.getSecret(header.secretId) ?? '',
+      })),
     };
   }
 

@@ -1,4 +1,4 @@
-import type { LlmProvider } from '../types';
+import type { ResolvedLlmProvider } from '../types';
 import {
   AssistantFailure,
   messageForHttpStatus,
@@ -30,7 +30,7 @@ export interface ChatMessage {
 
 export class OpenAICompatibleClient {
   constructor(
-    private readonly settings: LlmProvider,
+    private readonly settings: ResolvedLlmProvider,
     private readonly transport: LlmTransport,
     private readonly timeoutMs = 30_000,
   ) {}
@@ -54,8 +54,14 @@ export class OpenAICompatibleClient {
       'Content-Type': 'application/json',
     };
     for (const header of this.settings.headers) {
-      if (header.name.trim().toLowerCase() === 'content-type') continue;
-      if (header.name.trim()) headers[header.name.trim()] = header.value;
+      const name = header.name.trim();
+      if (!name || name.toLowerCase() === 'content-type') continue;
+      if (!header.value)
+        throw new AssistantFailure({
+          kind: 'config',
+          message: `Enter a value for the ${name} header in Writing Assistant settings.`,
+        });
+      headers[name] = header.value;
     }
 
     let timeout: ReturnType<typeof setTimeout> | undefined;

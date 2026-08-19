@@ -188,6 +188,8 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
           .setTooltip('Delete provider')
           .setDisabled(this.plugin.settings.providers.length === 1)
           .onClick(async () => {
+            for (const header of provider.headers)
+              this.app.secretStorage.setSecret(header.secretId, '');
             this.plugin.settings.providers.splice(index, 1);
             if (this.plugin.settings.defaultProviderId === provider.id)
               this.plugin.settings.defaultProviderId =
@@ -264,7 +266,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
         .setName(headerIndex === 0 ? 'Headers' : '')
         .setDesc(
           headerIndex === 0
-            ? 'Values are stored as plaintext in plugin data.json.'
+            ? "Values are stored in Obsidian's secret storage."
             : '',
         )
         .addText((text) => {
@@ -280,12 +282,13 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
         .addText((text) => {
           text.inputEl.type = 'password';
           text.inputEl.setAttribute('aria-label', 'Header value');
+          const configured = Boolean(
+            this.app.secretStorage.getSecret(header.secretId),
+          );
           text
-            .setPlaceholder('Header value')
-            .setValue(header.value)
-            .onChange(async (value) => {
-              header.value = value;
-              await this.plugin.saveSettings();
+            .setPlaceholder(configured ? 'Configured' : 'Header value')
+            .onChange((value) => {
+              this.app.secretStorage.setSecret(header.secretId, value);
             });
         })
         .addExtraButton((button) =>
@@ -293,6 +296,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
             .setIcon('trash')
             .setTooltip('Delete header')
             .onClick(async () => {
+              this.app.secretStorage.setSecret(header.secretId, '');
               provider.headers.splice(headerIndex, 1);
               await this.plugin.saveSettings();
               this.display();
@@ -302,12 +306,15 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       .setName(provider.headers.length === 0 ? 'Headers' : 'Add header')
       .setDesc(
         provider.headers.length === 0
-          ? 'Header values are stored as plaintext in plugin data.json.'
+          ? "Header values are stored in Obsidian's secret storage."
           : '',
       )
       .addButton((button) =>
         button.setButtonText('Add').onClick(async () => {
-          provider.headers.push({ name: '', value: '' });
+          provider.headers.push({
+            name: '',
+            secretId: `inline-writing-assistant-${crypto.randomUUID()}`,
+          });
           await this.plugin.saveSettings();
           this.display();
         }),
@@ -321,7 +328,14 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
           const started = performance.now();
           try {
             const client = new OpenAICompatibleClient(
-              provider,
+              {
+                ...provider,
+                headers: provider.headers.map((header) => ({
+                  name: header.name,
+                  value:
+                    this.app.secretStorage.getSecret(header.secretId) ?? '',
+                })),
+              },
               obsidianTransport,
             );
             await client.complete([

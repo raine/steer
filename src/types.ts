@@ -27,6 +27,11 @@ export function isReasoningEffort(value: unknown): value is ReasoningEffort {
 
 export interface ProviderHeader {
   name: string;
+  secretId: string;
+}
+
+export interface ResolvedProviderHeader {
+  name: string;
   value: string;
 }
 
@@ -40,6 +45,10 @@ export interface LlmProvider {
   headers: ProviderHeader[];
 }
 
+export interface ResolvedLlmProvider extends Omit<LlmProvider, 'headers'> {
+  headers: ResolvedProviderHeader[];
+}
+
 export interface DocumentLlmOverride {
   providerId?: string;
   model?: string;
@@ -47,7 +56,7 @@ export interface DocumentLlmOverride {
 }
 
 export interface PluginSettings {
-  version: 6;
+  version: 7;
   providers: LlmProvider[];
   defaultProviderId: string;
   defaults: {

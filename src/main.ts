@@ -16,8 +16,10 @@ export default class InlineWritingAssistantPlugin extends Plugin {
   override async onload(): Promise<void> {
     this.settings = migrateSettings(await this.loadData());
     await this.saveSettings();
-    const contexts = new DocumentContextStore(this.settings, () =>
-      this.saveSettings(),
+    const contexts = new DocumentContextStore(
+      this.settings,
+      () => this.saveSettings(),
+      (id) => this.app.secretStorage.getSecret(id),
     );
     this.runtime = new AssistantRuntime(this, contexts);
     this.runtime.load();

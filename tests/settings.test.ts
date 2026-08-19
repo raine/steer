@@ -11,7 +11,7 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 6,
+      version: 7,
       providers: [
         {
           id: DEFAULT_PROVIDER.id,
@@ -88,15 +88,6 @@ describe('migrateSettings', () => {
     expect(migrated.providers[0]?.endpoint).toBe(DEFAULT_PROVIDER.endpoint);
   });
 
-  it('migrates the legacy credential into a provider header', () => {
-    const migrated = migrateSettings({
-      llm: { model: 'legacy', apiKey: 'secret' },
-    });
-    expect(migrated.providers[0]?.headers).toEqual([
-      { name: 'Authorization', value: 'Bearer secret' },
-    ]);
-  });
-
   it('keeps named providers and removes invalid or duplicate headers', () => {
     const migrated = migrateSettings({
       providers: [
@@ -108,9 +99,10 @@ describe('migrateSettings', () => {
           model: 'model',
           reasoningEffort: 'high',
           headers: [
-            { name: 'X-API-Key', value: 'one' },
-            { name: 'x-api-key', value: 'two' },
-            { name: 'Content-Type', value: 'text/plain' },
+            { name: 'X-API-Key', secretId: 'secret-one' },
+            { name: 'x-api-key', secretId: 'secret-two' },
+            { name: 'Content-Type', secretId: 'content-type' },
+            { name: 'Invalid', secretId: 'INVALID_ID' },
           ],
         },
       ],
@@ -118,8 +110,22 @@ describe('migrateSettings', () => {
     });
     expect(migrated.defaultProviderId).toBe('work');
     expect(migrated.providers[0]?.headers).toEqual([
-      { name: 'X-API-Key', value: 'one' },
+      { name: 'X-API-Key', secretId: 'secret-one' },
     ]);
+  });
+
+  it('discards plaintext provider header values', () => {
+    const migrated = migrateSettings({
+      providers: [
+        {
+          id: 'provider',
+          name: 'Provider',
+          headers: [{ name: 'Authorization', value: 'secret' }],
+        },
+      ],
+    });
+    expect(migrated.providers[0]?.headers).toEqual([]);
+    expect(JSON.stringify(migrated)).not.toContain('secret');
   });
 
   it('clamps and rounds the suggestion count', () => {
