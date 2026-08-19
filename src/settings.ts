@@ -1,11 +1,12 @@
 import { STARTER_ACTIONS } from './actions/builtins';
 import { validateAndJoinEndpoint } from './llm/endpoint';
 import type { LoadedConversation } from './context/conversation';
-import type {
-  DocumentLlmOverride,
-  PluginSettings,
-  ReasoningEffort,
-  UserAction,
+import {
+  isReasoningEffort,
+  type DocumentLlmOverride,
+  type PluginSettings,
+  type ReasoningEffort,
+  type UserAction,
 } from './types';
 
 export const SETTINGS_VERSION = 5 as const;
@@ -52,17 +53,13 @@ function boundedInteger(
 }
 
 function reasoningEffortValue(value: unknown): ReasoningEffort {
-  return typeof value === 'string' &&
-    ['', 'none', 'low', 'medium', 'high', 'xhigh', 'max'].includes(value)
-    ? (value as ReasoningEffort)
+  return isReasoningEffort(value)
+    ? value
     : DEFAULT_SETTINGS.llm.reasoningEffort;
 }
 
 function optionalReasoningEffort(value: unknown): ReasoningEffort | undefined {
-  return typeof value === 'string' &&
-    ['', 'none', 'low', 'medium', 'high', 'xhigh', 'max'].includes(value)
-    ? (value as ReasoningEffort)
-    : undefined;
+  return isReasoningEffort(value) ? value : undefined;
 }
 
 function migrateDocumentLlmOverrides(

@@ -166,98 +166,46 @@ export class AssistantController {
     if (!this.popover.showForSession(state)) this.editorUnavailable();
   }
 
-  private async runAction(
+  private runAction(
     session: SelectionSession,
     action: UserAction,
   ): Promise<void> {
-    const operationId = this.requests.next();
-    session.requestId = operationId;
-    const hasContext = Boolean(this.contexts.get(session.filePath));
-    if (
-      !this.popover.showForSession({
-        type: 'loading',
-        session,
-        action,
-        requestId: operationId,
-        hasContext,
-      })
-    ) {
-      this.editorUnavailable();
-      return;
-    }
-    try {
-      const surrounding = getSelectionSurrounding(session.editor, session);
-      const suggestions = await requestSuggestions(
-        this.client(session.filePath),
-        this.host.settings,
-        {
+    return this.runRequest(
+      session,
+      action,
+      (client, context) => {
+        const surrounding = getSelectionSurrounding(session.editor, session);
+        return requestSuggestions(client, this.host.settings, {
           selectedText: session.originalText,
           ...surrounding,
-          context: this.contexts.get(session.filePath),
+          context,
           action: action.prompt,
-        },
-      );
-      if (!this.requests.isCurrent(operationId)) return;
-      this.popover.showForSession({
+        });
+      },
+      (suggestions, hasContext) => ({
         type: 'results',
         session,
         suggestions,
         highlighted: -1,
         hasContext,
-      });
-    } catch (error) {
-      if (this.requests.isCurrent(operationId))
-        this.popover.showForSession({
-          type: 'error',
-          session,
-          action,
-          error: toAssistantError(error),
-          hasContext,
-        });
-    }
+      }),
+    );
   }
 
-  private async runContinuation(session: SelectionSession): Promise<void> {
-    const operationId = this.requests.next();
-    session.requestId = operationId;
-    const hasContext = Boolean(this.contexts.get(session.filePath));
-    if (
-      !this.popover.showForSession({
-        type: 'loading',
-        session,
-        action: 'continue',
-        requestId: operationId,
-        hasContext,
-      })
-    ) {
-      this.editorUnavailable();
-      return;
-    }
-    try {
-      const suggestions = await requestContinuations(
-        this.client(session.filePath),
-        this.host.settings,
-        session,
-        this.contexts.get(session.filePath),
-      );
-      if (!this.requests.isCurrent(operationId)) return;
-      this.popover.showForSession({
+  private runContinuation(session: SelectionSession): Promise<void> {
+    return this.runRequest(
+      session,
+      'continue',
+      (client, context) =>
+        requestContinuations(client, this.host.settings, session, context),
+      (suggestions, hasContext) => ({
         type: 'results',
         session,
         suggestions,
         highlighted: -1,
         hasContext,
-      });
-    } catch (error) {
-      if (this.requests.isCurrent(operationId))
-        this.popover.showForSession({
-          type: 'error',
-          session,
-          action: 'continue',
-          error: toAssistantError(error),
-          hasContext,
-        });
-    }
+      }),
+    );
   }
 
   private async runFill(source: SelectionSession | FillSession): Promise<void> {
@@ -272,13 +220,48 @@ export class AssistantController {
       new Notice(toAssistantError(error).message);
       return;
     }
+    await this.runRequest(
+      session,
+      'fill',
+      (client, context) =>
+        requestFills(
+          client,
+          this.host.settings,
+          session.document,
+          session.blanks,
+          context,
+        ),
+      (fills, hasContext) => ({
+        type: 'fill-preview',
+        session,
+        fills,
+        hasContext,
+      }),
+      operationId,
+    );
+  }
+
+  private async runRequest<TResult>(
+    session: SelectionSession | FillSession,
+    action: UserAction | 'fill' | 'continue',
+    request: (
+      client: OpenAICompatibleClient,
+      context: string,
+    ) => Promise<TResult>,
+    resultState: (
+      result: TResult,
+      hasContext: boolean,
+    ) => Exclude<PopoverState, { type: 'closed' }>,
+    operationId = this.requests.next(),
+  ): Promise<void> {
     session.requestId = operationId;
-    const hasContext = Boolean(this.contexts.get(session.filePath));
+    const context = this.contexts.get(session.filePath);
+    const hasContext = Boolean(context);
     if (
       !this.popover.showForSession({
         type: 'loading',
         session,
-        action: 'fill',
+        action,
         requestId: operationId,
         hasContext,
       })
@@ -287,26 +270,15 @@ export class AssistantController {
       return;
     }
     try {
-      const fills = await requestFills(
-        this.client(session.filePath),
-        this.host.settings,
-        session.document,
-        session.blanks,
-        this.contexts.get(session.filePath),
-      );
+      const result = await request(this.client(session.filePath), context);
       if (!this.requests.isCurrent(operationId)) return;
-      this.popover.showForSession({
-        type: 'fill-preview',
-        session,
-        fills,
-        hasContext,
-      });
+      this.popover.showForSession(resultState(result, hasContext));
     } catch (error) {
       if (this.requests.isCurrent(operationId))
         this.popover.showForSession({
           type: 'error',
           session,
-          action: 'fill',
+          action,
           error: toAssistantError(error),
           hasContext,
         });

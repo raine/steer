@@ -1,6 +1,6 @@
 import { ItemView, Notice, Platform } from 'obsidian';
 import type { TFile, WorkspaceLeaf } from 'obsidian';
-import type { ReasoningEffort } from '../types';
+import { REASONING_EFFORT_OPTIONS, type ReasoningEffort } from '../types';
 import { loadConversationFile } from './conversation';
 import type { LoadedConversation } from './conversation';
 import type { DocumentContextStore } from './store';
@@ -156,7 +156,11 @@ export class DocumentContextView extends ItemView {
     this.effortSelect = effort.control.createEl('select', {
       attr: { 'aria-label': 'Reasoning effort for this note' },
     });
-    for (const [value, label] of EFFORT_OPTIONS)
+    this.effortSelect.createEl('option', {
+      value: 'inherit',
+      text: 'Use global',
+    });
+    for (const [value, label] of REASONING_EFFORT_OPTIONS)
       this.effortSelect.createEl('option', { value, text: label });
     this.effortSelect.addEventListener('change', () => void this.saveEffort());
   }
@@ -373,20 +377,12 @@ export class DocumentContextView extends ItemView {
   }
 }
 
-const EFFORT_OPTIONS = [
-  ['inherit', 'Use global'],
-  ['', 'Endpoint default'],
-  ['none', 'None'],
-  ['low', 'Low'],
-  ['medium', 'Medium'],
-  ['high', 'High'],
-  ['xhigh', 'Extra high'],
-  ['max', 'Maximum'],
-] as const;
-
 function effortLabel(effort: ReasoningEffort): string {
   if (!effort) return 'Default';
-  return EFFORT_OPTIONS.find(([value]) => value === effort)?.[1] ?? 'Default';
+  return (
+    REASONING_EFFORT_OPTIONS.find(([value]) => value === effort)?.[1] ??
+    'Default'
+  );
 }
 
 function sourceLabel(source: LoadedConversation['source']): string {

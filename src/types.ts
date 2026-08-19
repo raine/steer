@@ -6,14 +6,24 @@ export interface UserAction {
   prompt: string;
 }
 
-export type ReasoningEffort =
-  | ''
-  | 'none'
-  | 'low'
-  | 'medium'
-  | 'high'
-  | 'xhigh'
-  | 'max';
+export const REASONING_EFFORT_OPTIONS = [
+  ['', 'Endpoint default'],
+  ['none', 'None'],
+  ['low', 'Low'],
+  ['medium', 'Medium'],
+  ['high', 'High'],
+  ['xhigh', 'Extra high'],
+  ['max', 'Maximum'],
+] as const;
+
+export type ReasoningEffort = (typeof REASONING_EFFORT_OPTIONS)[number][0];
+
+export function isReasoningEffort(value: unknown): value is ReasoningEffort {
+  return (
+    typeof value === 'string' &&
+    REASONING_EFFORT_OPTIONS.some(([option]) => option === value)
+  );
+}
 
 export interface DocumentLlmOverride {
   model?: string;

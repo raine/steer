@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, migrateSettings } from '../src/settings';
+import { REASONING_EFFORT_OPTIONS } from '../src/types';
 
 describe('migrateSettings', () => {
   it('restores missing nested settings', () => {
@@ -42,11 +43,12 @@ describe('migrateSettings', () => {
     expect(migrated.documentLlmOverrides).toEqual({});
   });
 
-  it('accepts supported effort values and discards invalid ones', () => {
-    expect(
-      migrateSettings({ llm: { reasoningEffort: 'xhigh' } }).llm
-        .reasoningEffort,
-    ).toBe('xhigh');
+  it('accepts every declared effort value and discards invalid ones', () => {
+    for (const [effort] of REASONING_EFFORT_OPTIONS)
+      expect(
+        migrateSettings({ llm: { reasoningEffort: effort } }).llm
+          .reasoningEffort,
+      ).toBe(effort);
     expect(
       migrateSettings({ llm: { reasoningEffort: 'extreme' } }).llm
         .reasoningEffort,
