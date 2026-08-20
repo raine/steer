@@ -15,7 +15,8 @@ you ask, shows you the result, and never changes your note until you accept it.
 - Fill `???` and `{{described blanks}}` from surrounding context.
 - Add context and model settings to individual notes.
 - Connect multiple OpenAI-compatible providers, including local endpoints.
-- Hand writing tasks from Claude Code or Pi into Obsidian.
+- Hand off writing tasks and context to Obsidian from Claude Code or Pi with the
+  included agent skill.
 - Preview every change before it reaches the note.
 
 Requires Obsidian 1.12.2 or later.
