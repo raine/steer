@@ -5,7 +5,7 @@ import { listActions } from '../src/actions/registry';
 describe('suggestion refinements', () => {
   it('provides distinct instructions for the result controls', () => {
     expect(SUGGESTION_REFINEMENTS.map((refinement) => refinement.name)).toEqual(
-      ['Simpler', 'Shorter', 'More natural'],
+      ['Simpler', 'Shorter', 'More natural', 'Something else'],
     );
     expect(
       new Set(SUGGESTION_REFINEMENTS.map((refinement) => refinement.prompt))

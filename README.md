@@ -36,10 +36,10 @@ SDKs, `n`, or provider-specific response-format fields.
 Select text, then choose an action directly from the optional selection toolbar.
 The command palette, a user-assigned hotkey, and the editor context menu provide
 the same actions. **Alternatives** is always first. Drag from its selection
-toolbar button and release over **Simpler**, **Shorter**, or **More natural** to
-request a refinement directly. A normal click generates alternatives, whose
-results offer the same refinements. Editable custom actions live in settings,
-where they can be created, reordered, edited, and deleted.
+toolbar button and release over **Simpler**, **Shorter**, **More natural**, or
+**Something else** to request a refinement directly. A normal click generates
+alternatives, whose results offer the same refinements. Editable custom actions
+live in settings, where they can be created, reordered, edited, and deleted.
 
 Place the cursor where a sentence should continue and run **Continue sentence**.
 The assistant shows several possible continuations, and choosing one inserts it

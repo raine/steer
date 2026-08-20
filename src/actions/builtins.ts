@@ -32,6 +32,12 @@ export const SUGGESTION_REFINEMENTS: readonly SuggestionRefinement[] = [
     prompt:
       'Make each alternative sound more natural and conversational while preserving the meaning.',
   },
+  {
+    id: 'something-else',
+    name: 'Something else',
+    prompt:
+      'Offer substantially different phrases that fit naturally in the same context and preserve the intended meaning. Make them distinct from the original and from each other.',
+  },
 ];
 
 export const STARTER_ACTIONS: readonly UserAction[] = [
