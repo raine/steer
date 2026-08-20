@@ -1,0 +1,74 @@
+---
+name: inline-writing-assistant
+description:
+  Create or open an Obsidian note, attach hidden writing context, and focus the
+  note for the user through the Inline Writing Assistant CLI.
+---
+
+# Inline Writing Assistant handoff
+
+Use this skill when the user wants to continue writing in Obsidian with context
+from the current coding or investigation session.
+
+## Requirements
+
+- Obsidian Desktop 1.12.2 or later is open.
+- The Obsidian CLI is installed.
+- Inline Writing Assistant is installed and enabled in the target vault.
+
+Never edit the plugin's `data.json` directly. The running plugin owns its
+in-memory settings and persists context through the CLI operation.
+
+## Create the handoff
+
+Choose a vault-relative Markdown path. Create a private temporary request file
+containing:
+
+```json
+{
+  "version": 1,
+  "path": "Messages/Feature announcement.md",
+  "content": "# Feature announcement\n\n",
+  "context": "Facts, decisions, audience, tone, and constraints for the writing task."
+}
+```
+
+- `path` is required and must end in `.md`.
+- `content` creates the note and is optional.
+- `context` becomes hidden Writing Assistant context and is optional.
+- Include at least one of `content` or `context`.
+- For an existing note, omit `content`. The command never overwrites a note.
+- An empty `context` clears context from an existing note.
+- Keep durable facts and writing guidance in `context`. Exclude secrets and
+  irrelevant tool output.
+
+A safe shell pattern is:
+
+```sh
+request="$(mktemp)"
+trap 'rm -f "$request"' EXIT
+chmod 600 "$request"
+cat >"$request" <<'JSON'
+{
+  "version": 1,
+  "path": "Messages/Feature announcement.md",
+  "content": "# Feature announcement\n\n",
+  "context": "The feature is complete. Explain the user benefit before implementation details."
+}
+JSON
+obsidian vault="VAULT NAME" inline-writing-assistant:handoff request="$request"
+```
+
+Put `vault="..."` before the command name. Parameters use `name=value` syntax.
+
+## Verify the result
+
+Parse the returned JSON. Success has this shape:
+
+```json
+{ "ok": true, "path": "Messages/Feature announcement.md", "created": true }
+```
+
+Treat `{"ok":false,"error":"..."}` as a failure and report the error. On
+success, Obsidian opens the note, reveals its Writing Assistant view, and
+focuses the editor.

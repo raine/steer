@@ -9,6 +9,7 @@ import { DocumentContextView, CONTEXT_VIEW_TYPE } from './context/context-view';
 import { DebugLogView, DEBUG_LOG_VIEW_TYPE } from './debug/log-view';
 import type { DocumentContextStore } from './context/store';
 import type InlineWritingAssistantPlugin from './main';
+import { registerHandoffCli } from './handoff/handler';
 import { AssistantController } from './session/assistant-controller';
 
 interface AppWithSettings extends App {
@@ -45,6 +46,12 @@ export class AssistantRuntime {
         ),
     );
     this.registerCommands();
+    registerHandoffCli({
+      plugin: this.plugin,
+      contexts: this.contexts,
+      openContextView: () => this.openContextView(),
+      contextChanged: (path) => this.contextChanged(path),
+    });
     this.plugin.registerEvent(
       this.plugin.app.workspace.on('editor-menu', (menu, editor, info) =>
         this.addEditorMenu(menu, editor, info),
@@ -235,6 +242,15 @@ export class AssistantRuntime {
       ));
     await this.plugin.app.workspace.revealLeaf(leaf);
     this.bindContextView(leaf);
+  }
+
+  private contextChanged(path: string): void {
+    for (const leaf of this.plugin.app.workspace.getLeavesOfType(
+      CONTEXT_VIEW_TYPE,
+    )) {
+      const view = leaf.view;
+      if (view instanceof DocumentContextView) view.contextChanged(path);
+    }
   }
 
   private bindContextViews(): void {

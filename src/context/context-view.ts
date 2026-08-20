@@ -152,6 +152,14 @@ export class DocumentContextView extends ItemView {
     this.renderConversation();
   }
 
+  contextChanged(path: string): void {
+    if (this.file?.path !== path || !this.textarea) return;
+    if (this.saveTimer !== undefined) clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
+    this.textarea.value = this.store.getManual(path);
+    this.updateCount();
+  }
+
   private createRequestSettings(content: HTMLElement): void {
     content.createEl('h3', {
       cls: 'inline-writing-assistant-request-heading',

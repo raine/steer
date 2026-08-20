@@ -94,6 +94,32 @@ subagents are excluded. The view reports the source size, transcript character
 count, and an approximate token count. Use **Refresh** to read changes from the
 source file.
 
+Coding agents can create or open a note, attach writing context, and focus it in
+Obsidian through the desktop CLI. Write a versioned request to a temporary file:
+
+```json
+{
+  "version": 1,
+  "path": "Messages/Feature announcement.md",
+  "content": "# Feature announcement\n\n",
+  "context": "The parser feature is complete. Emphasize the simpler setup."
+}
+```
+
+Then target the intended vault explicitly:
+
+```sh
+obsidian vault="Writing" inline-writing-assistant:handoff \
+  request="/absolute/path/to/handoff.json"
+```
+
+The destination is vault-relative. When it does not exist, the command creates
+missing folders and the note. When it exists, omit `content` to attach or clear
+its context without replacing the note. The command opens the note, reveals the
+Writing assistant view, and returns JSON. Requests are limited to 2 MB, document
+content to 1,000,000 characters, and context to 500,000 characters. Obsidian
+Desktop 1.12.2 or later and its CLI installation are required.
+
 Commands use these stable IDs:
 
 - `open-assistant`: open the shared action chooser for selected text
@@ -103,6 +129,8 @@ Commands use these stable IDs:
 - `continue-sentence`: suggest text to insert at the cursor
 - `fill-blanks`: fill valid markers in the active Markdown note
 - `open-document-context`: open Writing assistant for the active note
+
+The desktop CLI command is `inline-writing-assistant:handoff`.
 
 No default hotkey is assigned. `Mod+Shift+Space` is a suggested user-assigned
 hotkey for `open-assistant`.
@@ -134,10 +162,11 @@ for that note. Fill operations send the active note scaffold, its blank
 manifest, and its saved context. **Test connection** sends a fixed diagnostic
 message without note text or document context.
 
-The plugin reads the active note and any conversation JSONL path explicitly
-attached in the Writing assistant view. It does not scan the vault or agent
-history, collect telemetry, execute remote code, or log header values. Prompt,
-note, context, and response content stays in memory only when debug logging is
+The plugin reads the active note, any conversation JSONL path explicitly
+attached in the Writing assistant view, and any handoff request path explicitly
+passed to its desktop CLI command. It does not scan the vault or agent history,
+collect telemetry, execute remote code, or log header values. Prompt, note,
+context, and response content stays in memory only when debug logging is
 enabled. Model output is rendered and inserted as plain text.
 
 Provider header values are stored through Obsidian's secret storage. Provider
