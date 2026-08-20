@@ -62,6 +62,17 @@ export class DocumentContextStore {
     return this.settings.documentLlmOverrides[path];
   }
 
+  getGlobalShowSelectionChip(): boolean {
+    return this.settings.ui.showSelectionChip;
+  }
+
+  getShowSelectionChip(path: string): boolean {
+    return (
+      this.getLlmOverride(path)?.showSelectionChip ??
+      this.settings.ui.showSelectionChip
+    );
+  }
+
   getResolvedLlm(path: string): ResolvedLlmProvider {
     const provider = this.getProvider(path);
     const override = this.getLlmOverride(path);
@@ -108,6 +119,16 @@ export class DocumentContextStore {
     const current = this.settings.documentLlmOverrides[path] ?? {};
     if (effort === undefined) delete current.reasoningEffort;
     else current.reasoningEffort = effort;
+    await this.saveLlmOverride(path, current);
+  }
+
+  async setSelectionChipOverride(
+    path: string,
+    show: boolean | undefined,
+  ): Promise<void> {
+    const current = this.settings.documentLlmOverrides[path] ?? {};
+    if (show === undefined) delete current.showSelectionChip;
+    else current.showSelectionChip = show;
     await this.saveLlmOverride(path, current);
   }
 

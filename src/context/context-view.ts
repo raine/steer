@@ -20,6 +20,7 @@ export class DocumentContextView extends ItemView {
   private modelDescription: HTMLElement | null = null;
   private modelReset: HTMLButtonElement | null = null;
   private effortSelect: HTMLSelectElement | null = null;
+  private selectionPopupSelect: HTMLSelectElement | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -139,11 +140,11 @@ export class DocumentContextView extends ItemView {
   private createRequestSettings(content: HTMLElement): void {
     content.createEl('h3', {
       cls: 'inline-writing-assistant-request-heading',
-      text: 'Request settings',
+      text: 'Note settings',
     });
     content.createEl('p', {
       cls: 'setting-item-description',
-      text: 'Choose a provider and override its model or reasoning effort for this note.',
+      text: 'Override assistant behavior and request settings for this note.',
     });
 
     const provider = this.createSettingRow(content, 'Provider');
@@ -185,6 +186,30 @@ export class DocumentContextView extends ItemView {
     for (const [value, label] of REASONING_EFFORT_OPTIONS)
       this.effortSelect.createEl('option', { value, text: label });
     this.effortSelect.addEventListener('change', () => void this.saveEffort());
+
+    const selectionPopup = this.createSettingRow(content, 'Selection popup');
+    selectionPopup.description.setText(
+      'Show writing actions automatically after selecting text.',
+    );
+    this.selectionPopupSelect = selectionPopup.control.createEl('select', {
+      attr: { 'aria-label': 'Selection popup for this note' },
+    });
+    this.selectionPopupSelect.createEl('option', {
+      value: 'inherit',
+      text: 'Use global',
+    });
+    this.selectionPopupSelect.createEl('option', {
+      value: 'show',
+      text: 'Show',
+    });
+    this.selectionPopupSelect.createEl('option', {
+      value: 'hide',
+      text: 'Hide',
+    });
+    this.selectionPopupSelect.addEventListener(
+      'change',
+      () => void this.saveSelectionPopup(),
+    );
   }
 
   private createSettingRow(
@@ -208,7 +233,8 @@ export class DocumentContextView extends ItemView {
       !this.modelInput ||
       !this.modelDescription ||
       !this.modelReset ||
-      !this.effortSelect
+      !this.effortSelect ||
+      !this.selectionPopupSelect
     )
       return;
     const defaultProvider = this.store.getDefaultProvider();
@@ -248,6 +274,19 @@ export class DocumentContextView extends ItemView {
     );
     if (inherit)
       inherit.text = `Provider: ${effortLabel(provider.reasoningEffort)}`;
+    this.selectionPopupSelect.disabled = !this.file;
+    this.selectionPopupSelect.value =
+      override?.showSelectionChip === undefined
+        ? 'inherit'
+        : override.showSelectionChip
+          ? 'show'
+          : 'hide';
+    const popupInherit =
+      this.selectionPopupSelect.querySelector<HTMLOptionElement>(
+        'option[value="inherit"]',
+      );
+    if (popupInherit)
+      popupInherit.text = `Global: ${this.store.getGlobalShowSelectionChip() ? 'On' : 'Off'}`;
   }
 
   private async saveProvider(): Promise<void> {
@@ -283,6 +322,16 @@ export class DocumentContextView extends ItemView {
   private async resetModel(): Promise<void> {
     if (!this.file) return;
     await this.store.setModelOverride(this.file.path, '');
+    this.renderRequestSettings();
+  }
+
+  private async saveSelectionPopup(): Promise<void> {
+    if (!this.file || !this.selectionPopupSelect) return;
+    const show =
+      this.selectionPopupSelect.value === 'inherit'
+        ? undefined
+        : this.selectionPopupSelect.value === 'show';
+    await this.store.setSelectionChipOverride(this.file.path, show);
     this.renderRequestSettings();
   }
 

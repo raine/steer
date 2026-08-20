@@ -13,7 +13,7 @@ import {
   type UserAction,
 } from './types';
 
-export const SETTINGS_VERSION = 8 as const;
+export const SETTINGS_VERSION = 9 as const;
 export const DEFAULT_PROVIDER_ID = 'default-provider';
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
@@ -89,6 +89,8 @@ function migrateDocumentLlmOverrides(
         override.model = candidate.model.trim();
       const effort = optionalReasoningEffort(candidate.reasoningEffort);
       if (effort !== undefined) override.reasoningEffort = effort;
+      if (typeof candidate.showSelectionChip === 'boolean')
+        override.showSelectionChip = candidate.showSelectionChip;
       return Object.keys(override).length > 0 ? [[path, override]] : [];
     }),
   );

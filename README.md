@@ -74,8 +74,8 @@ entire edit.
 
 Use **Writing assistant** to open the right-side view for the active note.
 Context is stored in plugin data by note path and follows note renames. The
-panel also provides per-note provider, model, and reasoning effort settings.
-Each note inherits the global provider and its defaults until an override is
+panel also provides per-note provider, model, reasoning effort, and selection
+popup settings. Each note inherits the global values until an override is
 selected. Choosing another provider clears the note's model and reasoning
 overrides. The mappings are removed when a note is deleted.
 

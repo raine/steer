@@ -58,7 +58,12 @@ export class AssistantController {
           this.requests.next();
         },
       },
-      () => this.host.settings.ui.showSelectionChip,
+      () => {
+        const path = this.host.app.workspace.getActiveFile()?.path;
+        return path
+          ? this.contexts.getShowSelectionChip(path)
+          : this.host.settings.ui.showSelectionChip;
+      },
     );
   }
 

@@ -97,8 +97,11 @@ describe('DocumentContextStore', () => {
       model: 'global-model',
       reasoningEffort: 'medium',
     });
+    expect(store.getShowSelectionChip('folder/note.md')).toBe(true);
     await store.setModelOverride('folder/note.md', 'note-model');
     await store.setEffortOverride('folder/note.md', 'high');
+    await store.setSelectionChipOverride('folder/note.md', false);
+    expect(store.getShowSelectionChip('folder/note.md')).toBe(false);
     expect(store.getResolvedLlm('folder/note.md')).toMatchObject({
       model: 'note-model',
       reasoningEffort: 'high',
@@ -111,6 +114,7 @@ describe('DocumentContextStore', () => {
     });
     expect(store.getLlmOverride('folder/note.md')).toEqual({
       providerId: 'second',
+      showSelectionChip: false,
     });
     await store.setModelOverride('folder/note.md', 'note-model');
 

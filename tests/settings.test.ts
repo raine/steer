@@ -12,7 +12,7 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 8,
+      version: 9,
       providers: [
         {
           id: DEFAULT_PROVIDER.id,
@@ -85,13 +85,21 @@ describe('migrateSettings', () => {
   it('keeps valid document model overrides', () => {
     const migrated = migrateSettings({
       documentLlmOverrides: {
-        'note.md': { model: ' note-model ', reasoningEffort: 'high' },
+        'note.md': {
+          model: ' note-model ',
+          reasoningEffort: 'high',
+          showSelectionChip: false,
+        },
         'endpoint-default.md': { reasoningEffort: '' },
         'bad.md': { model: '', reasoningEffort: 'extreme' },
       },
     });
     expect(migrated.documentLlmOverrides).toEqual({
-      'note.md': { model: 'note-model', reasoningEffort: 'high' },
+      'note.md': {
+        model: 'note-model',
+        reasoningEffort: 'high',
+        showSelectionChip: false,
+      },
       'endpoint-default.md': { reasoningEffort: '' },
     });
   });
