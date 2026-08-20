@@ -1,6 +1,6 @@
 import { Notice, PluginSettingTab, Setting } from 'obsidian';
 import type { App, ExtraButtonComponent } from 'obsidian';
-import type InlineWritingAssistantPlugin from './main';
+import type SteerPlugin from './main';
 import {
   isReasoningEffort,
   REASONING_EFFORT_OPTIONS,
@@ -13,21 +13,19 @@ import { toAssistantError } from './llm/errors';
 import { obsidianTransport } from './llm/obsidian-transport';
 import { DEFAULT_PROMPTS, SUGGESTION_COUNT_TOKEN } from './prompts/templates';
 
-export class InlineWritingAssistantSettingTab extends PluginSettingTab {
+export class SteerSettingTab extends PluginSettingTab {
   private readonly collapsedProviders = new Set<string>();
 
   constructor(
     app: App,
-    private readonly plugin: InlineWritingAssistantPlugin,
+    private readonly plugin: SteerPlugin,
   ) {
     super(app, plugin);
   }
 
   override display(): void {
     this.containerEl.empty();
-    new Setting(this.containerEl)
-      .setName('Inline Writing Assistant')
-      .setHeading();
+    new Setting(this.containerEl).setName('Steer').setHeading();
 
     new Setting(this.containerEl)
       .setName('Default provider')
@@ -94,7 +92,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       );
 
     this.containerEl.createEl('p', {
-      cls: 'inline-writing-assistant-settings-disclosure',
+      cls: 'steer-settings-disclosure',
       text: 'Selection and fill requests send the active note and its context. Data is sent only after an explicit action. The plugin has no telemetry and does not scan the vault.',
     });
 
@@ -107,7 +105,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
     });
     for (const [index, action] of this.plugin.settings.actions.entries()) {
       const row = new Setting(this.containerEl)
-        .setClass('inline-writing-assistant-action-setting')
+        .setClass('steer-action-setting')
         .setName(action.name || 'Untitled action')
         .addText((text) => {
           text.inputEl.setAttribute('aria-label', 'Action name');
@@ -213,13 +211,13 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
     const entries = this.plugin.debugLogs.entries();
     if (entries.length === 0) {
       this.containerEl.createEl('p', {
-        cls: 'setting-item-description inline-writing-assistant-debug-empty',
+        cls: 'setting-item-description steer-debug-empty',
         text: 'No LLM calls recorded.',
       });
       return;
     }
     const list = this.containerEl.createDiv({
-      cls: 'inline-writing-assistant-debug-list',
+      cls: 'steer-debug-list',
     });
     for (const entry of entries) {
       const time = new Date(entry.startedAt).toLocaleTimeString();
@@ -330,10 +328,10 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
 
   private createPromptGroup(name: string, description: string): HTMLElement {
     const group = this.containerEl.createDiv({
-      cls: 'inline-writing-assistant-prompt-group',
+      cls: 'steer-prompt-group',
     });
     group.createEl('div', {
-      cls: 'inline-writing-assistant-prompt-group-title',
+      cls: 'steer-prompt-group-title',
       text: name,
       attr: { role: 'heading', 'aria-level': '3' },
     });
@@ -361,11 +359,11 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       ? DEFAULT_PROMPTS.refinements[refinementKey]
       : DEFAULT_PROMPTS[promptKey];
     const setting = new Setting(parent)
-      .setClass('inline-writing-assistant-prompt-setting')
+      .setClass('steer-prompt-setting')
       .setName(name)
       .setDesc(description);
     setting.nameEl.createSpan({
-      cls: 'inline-writing-assistant-modified-badge',
+      cls: 'steer-modified-badge',
       text: 'Modified',
     });
     let resetButton: ExtraButtonComponent | undefined;
@@ -400,14 +398,14 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
 
   private renderProvider(provider: LlmProvider, index: number): void {
     const container = this.containerEl.createDiv({
-      cls: 'inline-writing-assistant-provider-card',
+      cls: 'steer-provider-card',
     });
     container.classList.toggle(
       'is-collapsed',
       this.collapsedProviders.has(provider.id),
     );
     const heading = new Setting(container)
-      .setClass('inline-writing-assistant-provider-heading')
+      .setClass('steer-provider-heading')
       .setName(provider.name || 'Untitled provider')
       .addExtraButton((button) => {
         const renderState = (): void => {
@@ -463,7 +461,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       );
 
     const body = container.createDiv({
-      cls: 'inline-writing-assistant-provider-body',
+      cls: 'steer-provider-body',
     });
     new Setting(body).setName('Name').addText((text) =>
       text.setValue(provider.name).onChange(async (value) => {
@@ -572,7 +570,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
         button.setButtonText('Add').onClick(async () => {
           provider.headers.push({
             name: '',
-            secretId: `inline-writing-assistant-${crypto.randomUUID()}`,
+            secretId: `steer-${crypto.randomUUID()}`,
           });
           await this.plugin.saveSettings();
           this.display();

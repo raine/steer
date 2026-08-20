@@ -2,7 +2,7 @@ import { ItemView } from 'obsidian';
 import type { ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import type { DebugLogStore, LlmDebugEntry } from './log-store';
 
-export const DEBUG_LOG_VIEW_TYPE = 'inline-writing-assistant-debug-call';
+export const DEBUG_LOG_VIEW_TYPE = 'steer-debug-call';
 
 export class DebugLogView extends ItemView {
   private entryId = '';
@@ -44,18 +44,18 @@ export class DebugLogView extends ItemView {
   private render(): void {
     const content = this.containerEl.children[1] as HTMLElement;
     content.empty();
-    content.addClass('inline-writing-assistant-debug-view');
+    content.addClass('steer-debug-view');
     const entry = this.logs.get(this.entryId);
     if (!entry) {
       content.createEl('p', { text: 'This debug entry is unavailable.' });
       return;
     }
     const header = content.createDiv({
-      cls: 'inline-writing-assistant-debug-header',
+      cls: 'steer-debug-header',
     });
     header.createEl('h2', { text: 'LLM call' });
     content.createEl('p', {
-      cls: 'inline-writing-assistant-debug-summary',
+      cls: 'steer-debug-summary',
       text: entrySummary(entry),
     });
     for (const message of entry.messages) {

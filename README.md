@@ -1,8 +1,8 @@
-# Inline Writing Assistant
+# Steer
 
-Inline Writing Assistant is an Obsidian plugin for explicit, context-aware
-writing operations on selected text and named blanks. Every document change
-requires a preview choice or acceptance.
+Steer provides AI writing assistance you direct from the Obsidian editor. Run
+explicit, context-aware operations on selected text and named blanks. Every
+document change requires a preview choice or acceptance.
 
 ## Development proxy setup
 
@@ -79,13 +79,13 @@ All markers are validated and replaced in one editor transaction, so one undo
 restores every marker. Any malformed response or changed marker prevents the
 entire edit.
 
-Use **Writing assistant** to open the right-side view for the active note.
-Context is stored in plugin data by note path and follows note renames. The
-panel also provides per-note provider, model, and reasoning effort settings.
-Each note inherits the global values until an override is selected. Choosing
-another provider clears the note's model and reasoning overrides. The mappings
-are removed when a note is deleted. A toggle beside **Global settings** controls
-the automatic selection popup globally.
+Use **Steer** to open the right-side view for the active note. Context is stored
+in plugin data by note path and follows note renames. The panel also provides
+per-note provider, model, and reasoning effort settings. Each note inherits the
+global values until an override is selected. Choosing another provider clears
+the note's model and reasoning overrides. The mappings are removed when a note
+is deleted. A toggle beside **Global settings** controls the automatic selection
+popup globally.
 
 On Obsidian Desktop, the same view accepts an absolute path to a Claude Code or
 Pi session JSONL file. Attaching it stores a cleaned snapshot containing user
@@ -109,16 +109,16 @@ Obsidian through the desktop CLI. Write a versioned request to a temporary file:
 Then target the intended vault explicitly:
 
 ```sh
-obsidian vault="Writing" inline-writing-assistant:handoff \
+obsidian vault="Writing" steer:handoff \
   request="/absolute/path/to/handoff.json"
 ```
 
 The destination is vault-relative. When it does not exist, the command creates
 missing folders and the note. When it exists, omit `content` to attach or clear
 its context without replacing the note. The command opens the note, reveals the
-Writing assistant view, and returns JSON. Requests are limited to 2 MB, document
-content to 1,000,000 characters, and context to 500,000 characters. Obsidian
-Desktop 1.12.2 or later and its CLI installation are required.
+Steer view, and returns JSON. Requests are limited to 2 MB, document content to
+1,000,000 characters, and context to 500,000 characters. Obsidian Desktop 1.12.2
+or later and its CLI installation are required.
 
 Commands use these stable IDs:
 
@@ -128,9 +128,9 @@ Commands use these stable IDs:
 - `custom-instruction`: follow a free-text instruction for the selection or note
 - `continue-sentence`: suggest text to insert at the cursor
 - `fill-blanks`: fill valid markers in the active Markdown note
-- `open-document-context`: open Writing assistant for the active note
+- `open-document-context`: open Steer for the active note
 
-The desktop CLI command is `inline-writing-assistant:handoff`.
+The desktop CLI command is `steer:handoff`.
 
 No default hotkey is assigned. `Mod+Shift+Space` is a suggested user-assigned
 hotkey for `open-assistant`.
@@ -163,11 +163,11 @@ manifest, and its saved context. **Test connection** sends a fixed diagnostic
 message without note text or document context.
 
 The plugin reads the active note, any conversation JSONL path explicitly
-attached in the Writing assistant view, and any handoff request path explicitly
-passed to its desktop CLI command. It does not scan the vault or agent history,
-collect telemetry, execute remote code, or log header values. Prompt, note,
-context, and response content stays in memory only when debug logging is
-enabled. Model output is rendered and inserted as plain text.
+attached in the Steer view, and any handoff request path explicitly passed to
+its desktop CLI command. It does not scan the vault or agent history, collect
+telemetry, execute remote code, or log header values. Prompt, note, context, and
+response content stays in memory only when debug logging is enabled. Model
+output is rendered and inserted as plain text.
 
 Provider header values are stored through Obsidian's secret storage. Provider
 settings contain only secret identifiers. Per-document context and cleaned

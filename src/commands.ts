@@ -8,7 +8,7 @@ import type {
 import { DocumentContextView, CONTEXT_VIEW_TYPE } from './context/context-view';
 import { DebugLogView, DEBUG_LOG_VIEW_TYPE } from './debug/log-view';
 import type { DocumentContextStore } from './context/store';
-import type InlineWritingAssistantPlugin from './main';
+import type SteerPlugin from './main';
 import { registerHandoffCli } from './handoff/handler';
 import { AssistantController } from './session/assistant-controller';
 
@@ -23,7 +23,7 @@ export class AssistantRuntime {
   private readonly assistant: AssistantController;
 
   constructor(
-    private readonly plugin: InlineWritingAssistantPlugin,
+    private readonly plugin: SteerPlugin,
     private readonly contexts: DocumentContextStore,
   ) {
     this.assistant = new AssistantController(plugin, contexts);
@@ -154,7 +154,7 @@ export class AssistantRuntime {
     });
     this.plugin.addCommand({
       id: 'open-document-context',
-      name: 'Writing assistant',
+      name: 'Steer',
       checkCallback: (checking) => {
         if (!this.plugin.app.workspace.getActiveFile()) return false;
         if (!checking) void this.openContextView();
@@ -220,9 +220,7 @@ export class AssistantRuntime {
           .onClick(() => this.assistant.fill(editor, info.file?.path ?? '')),
       );
     menu.addItem((item) =>
-      item
-        .setTitle('Writing assistant')
-        .onClick(() => void this.openContextView()),
+      item.setTitle('Steer').onClick(() => void this.openContextView()),
     );
   }
 

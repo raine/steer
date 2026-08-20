@@ -5,7 +5,7 @@ import { loadConversationFile } from './conversation';
 import type { LoadedConversation } from './conversation';
 import type { DocumentContextStore } from './store';
 
-export const CONTEXT_VIEW_TYPE = 'inline-writing-assistant-context';
+export const CONTEXT_VIEW_TYPE = 'steer-context';
 
 export class DocumentContextView extends ItemView {
   private file: TFile | null = null;
@@ -37,7 +37,7 @@ export class DocumentContextView extends ItemView {
   }
 
   getDisplayText(): string {
-    return 'Writing assistant';
+    return 'Steer';
   }
 
   override getIcon(): string {
@@ -47,13 +47,13 @@ export class DocumentContextView extends ItemView {
   override onOpen(): Promise<void> {
     const content = this.containerEl.children[1] as HTMLElement;
     content.empty();
-    content.addClass('inline-writing-assistant-context-view');
+    content.addClass('steer-context-view');
     const heading = content.createDiv({
-      cls: 'inline-writing-assistant-context-title',
+      cls: 'steer-context-title',
     });
-    heading.createEl('h2', { text: 'Writing assistant' });
+    heading.createEl('h2', { text: 'Steer' });
     const controls = heading.createDiv({
-      cls: 'inline-writing-assistant-context-title-controls',
+      cls: 'steer-context-title-controls',
     });
     controls.createSpan({ text: 'Selection popup' });
     this.selectionPopupToggle = new ToggleComponent(controls)
@@ -72,7 +72,7 @@ export class DocumentContextView extends ItemView {
     });
     settingsButton.addEventListener('click', this.openGlobalSettings);
     content.createEl('p', {
-      cls: 'inline-writing-assistant-context-file',
+      cls: 'steer-context-file',
       text: 'No active note',
     });
     this.textarea = content.createEl('textarea', {
@@ -83,7 +83,7 @@ export class DocumentContextView extends ItemView {
     });
     this.textarea.disabled = true;
     this.count = content.createEl('div', {
-      cls: 'inline-writing-assistant-context-count',
+      cls: 'steer-context-count',
       text: '0 characters',
     });
     this.textarea.addEventListener('input', () => {
@@ -162,7 +162,7 @@ export class DocumentContextView extends ItemView {
 
   private createRequestSettings(content: HTMLElement): void {
     content.createEl('h3', {
-      cls: 'inline-writing-assistant-request-heading',
+      cls: 'steer-request-heading',
       text: 'Note settings',
     });
     content.createEl('p', {
@@ -217,7 +217,7 @@ export class DocumentContextView extends ItemView {
     stacked = false,
   ): { description: HTMLElement; control: HTMLElement } {
     const row = content.createDiv({
-      cls: `setting-item inline-writing-assistant-request-setting${stacked ? ' is-stacked' : ''}`,
+      cls: `setting-item steer-request-setting${stacked ? ' is-stacked' : ''}`,
     });
     const info = row.createDiv({ cls: 'setting-item-info' });
     info.createDiv({ cls: 'setting-item-name', text: name });
@@ -325,7 +325,7 @@ export class DocumentContextView extends ItemView {
 
   private createConversationSection(content: HTMLElement): void {
     content.createEl('h3', {
-      cls: 'inline-writing-assistant-conversation-heading',
+      cls: 'steer-conversation-heading',
       text: 'Agent conversation',
     });
     content.createEl('p', {
@@ -333,7 +333,7 @@ export class DocumentContextView extends ItemView {
       text: 'Attach a Claude Code or Pi JSONL transcript. Tool calls, tool results, thinking, system records, and subagents are excluded.',
     });
     const pathRow = content.createDiv({
-      cls: 'inline-writing-assistant-conversation-path-row',
+      cls: 'steer-conversation-path-row',
     });
     this.pathInput = pathRow.createEl('input', {
       type: 'text',
@@ -352,10 +352,10 @@ export class DocumentContextView extends ItemView {
       if (event.key === 'Enter') void this.importConversation();
     });
     this.conversationDetails = content.createDiv({
-      cls: 'inline-writing-assistant-conversation-details',
+      cls: 'steer-conversation-details',
     });
     this.conversationActions = content.createDiv({
-      cls: 'inline-writing-assistant-conversation-actions',
+      cls: 'steer-conversation-actions',
     });
   }
 
@@ -388,14 +388,14 @@ export class DocumentContextView extends ItemView {
       return;
     }
     this.conversationDetails.createDiv({
-      cls: 'inline-writing-assistant-conversation-source',
+      cls: 'steer-conversation-source',
       text: `${sourceLabel(conversation.source)} · ${conversation.messageCount.toLocaleString()} messages`,
     });
     this.conversationDetails.createDiv({
       text: `${conversation.transcriptChars.toLocaleString()} characters · ~${conversation.estimatedTokens.toLocaleString()} tokens · ${formatBytes(conversation.sourceBytes)} source`,
     });
     this.conversationDetails.createDiv({
-      cls: 'inline-writing-assistant-conversation-file',
+      cls: 'steer-conversation-file',
       text: conversation.path,
     });
 
@@ -435,7 +435,7 @@ export class DocumentContextView extends ItemView {
 
   private updateFileLabel(): void {
     const name = this.containerEl.querySelector<HTMLElement>(
-      '.inline-writing-assistant-context-file',
+      '.steer-context-file',
     );
     name?.setText(this.file?.basename ?? 'No active note');
   }

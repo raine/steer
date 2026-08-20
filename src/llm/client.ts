@@ -48,7 +48,7 @@ export class OpenAICompatibleClient {
     if (!this.settings.model.trim()) {
       throw new AssistantFailure({
         kind: 'config',
-        message: 'Choose a model in Writing Assistant settings.',
+        message: 'Choose a model in Steer settings.',
       });
     }
 
@@ -61,7 +61,7 @@ export class OpenAICompatibleClient {
       if (!header.value)
         throw new AssistantFailure({
           kind: 'config',
-          message: `Enter a value for the ${name} header in Writing Assistant settings.`,
+          message: `Enter a value for the ${name} header in Steer settings.`,
         });
       headers[name] = header.value;
     }

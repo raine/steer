@@ -1,8 +1,8 @@
 {
-  "name": "inline-writing-assistant",
+  "name": "steer",
   "version": "0.1.0",
   "private": true,
-  "description": "Context-aware writing operations for Obsidian",
+  "description": "AI writing assistance you direct in Obsidian",
   "scripts": {
     "build": "node esbuild.config.mjs production",
     "check": "node scripts/check.mjs",

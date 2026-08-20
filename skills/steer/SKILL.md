@@ -1,11 +1,11 @@
 ---
-name: inline-writing-assistant
+name: steer
 description:
   Create or open an Obsidian note, attach hidden writing context, and focus the
-  note for the user through the Inline Writing Assistant CLI.
+  note for the user through the Steer CLI.
 ---
 
-# Inline Writing Assistant handoff
+# Steer handoff
 
 Use this skill when the user wants to continue writing in Obsidian with context
 from the current coding or investigation session.
@@ -14,7 +14,7 @@ from the current coding or investigation session.
 
 - Obsidian Desktop 1.12.2 or later is open.
 - The Obsidian CLI is installed.
-- Inline Writing Assistant is installed and enabled in the target vault.
+- Steer is installed and enabled in the target vault.
 
 Never edit the plugin's `data.json` directly. The running plugin owns its
 in-memory settings and persists context through the CLI operation.
@@ -35,7 +35,7 @@ containing:
 
 - `path` is required and must end in `.md`.
 - `content` creates the note and is optional.
-- `context` becomes hidden Writing Assistant context and is optional.
+- `context` becomes hidden Steer context and is optional.
 - Include at least one of `content` or `context`.
 - For an existing note, omit `content`. The command never overwrites a note.
 - An empty `context` clears context from an existing note.
@@ -65,7 +65,7 @@ cat >"$request" <<'JSON'
   "context": "The feature is complete. Explain the user benefit before implementation details."
 }
 JSON
-obsidian vault="VAULT NAME" inline-writing-assistant:handoff request="$request"
+obsidian vault="VAULT NAME" steer:handoff request="$request"
 ```
 
 Put `vault="..."` before the command name. Parameters use `name=value` syntax.
@@ -79,5 +79,5 @@ Parse the returned JSON. Success has this shape:
 ```
 
 Treat `{"ok":false,"error":"..."}` as a failure and report the error. On
-success, Obsidian opens the note, reveals its Writing Assistant view, and
-focuses the editor.
+success, Obsidian opens the note, reveals its Steer view, and focuses the
+editor.

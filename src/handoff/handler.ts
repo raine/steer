@@ -9,7 +9,7 @@ import {
   type HandoffRequest,
 } from './request';
 
-export const HANDOFF_CLI_COMMAND = 'inline-writing-assistant:handoff';
+export const HANDOFF_CLI_COMMAND = 'steer:handoff';
 
 interface HandoffResult {
   ok: boolean;

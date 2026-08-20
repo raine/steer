@@ -18,7 +18,7 @@ export class PopoverContent {
   render(dom: HTMLElement, state: DialogState): void {
     if (state.type === 'actions') {
       dom.createEl('div', {
-        cls: 'inline-writing-assistant-title',
+        cls: 'steer-title',
         text: 'Choose an action',
       });
       const list = this.listbox(
@@ -47,18 +47,18 @@ export class PopoverContent {
     }
     if (state.type === 'custom-input') {
       dom.createEl('div', {
-        cls: 'inline-writing-assistant-title',
+        cls: 'steer-title',
         text: 'Custom instruction',
       });
       dom.createEl('div', {
-        cls: 'inline-writing-assistant-custom-scope',
+        cls: 'steer-custom-scope',
         text:
           state.session.purpose === 'custom-document'
             ? 'Editing full document'
             : 'Editing selected text',
       });
       const textarea = dom.createEl('textarea', {
-        cls: 'inline-writing-assistant-custom-input',
+        cls: 'steer-custom-input',
         attr: {
           placeholder: 'Describe the change you want...',
           'aria-label': 'Custom writing instruction',
@@ -84,10 +84,10 @@ export class PopoverContent {
     }
     if (state.type === 'loading') {
       const loading = dom.createDiv({
-        cls: 'inline-writing-assistant-loading',
+        cls: 'steer-loading',
       });
       loading.createSpan({
-        cls: 'inline-writing-assistant-spinner',
+        cls: 'steer-spinner',
         attr: { 'aria-hidden': 'true' },
       });
       loading.createSpan({
@@ -107,7 +107,7 @@ export class PopoverContent {
     }
     if (state.type === 'error') {
       dom.createEl('div', {
-        cls: 'inline-writing-assistant-error',
+        cls: 'steer-error',
         text: state.error.message,
       });
       dom
@@ -132,15 +132,15 @@ export class PopoverContent {
     }
     if (state.type === 'document-results') {
       dom.createEl('div', {
-        cls: 'inline-writing-assistant-title',
+        cls: 'steer-title',
         text: 'Document suggestions',
       });
       state.suggestions.forEach((suggestion, index) => {
         const option = dom.createEl('section', {
-          cls: 'inline-writing-assistant-document-option',
+          cls: 'steer-document-option',
         });
         const heading = option.createDiv({
-          cls: 'inline-writing-assistant-document-option-heading',
+          cls: 'steer-document-option-heading',
         });
         heading.createEl('strong', { text: `Option ${index + 1}` });
         const apply = heading.createEl('button', {
@@ -151,7 +151,7 @@ export class PopoverContent {
           this.callbacks.acceptSuggestion(state.session, suggestion),
         );
         const diff = option.createDiv({
-          cls: 'inline-writing-assistant-document-diff',
+          cls: 'steer-document-diff',
         });
         for (const line of lineDiff(state.session.originalText, suggestion))
           diff.createEl('div', {
@@ -163,7 +163,7 @@ export class PopoverContent {
     }
     if (state.type === 'results') {
       dom.createEl('div', {
-        cls: 'inline-writing-assistant-title',
+        cls: 'steer-title',
         text:
           state.session.purpose === 'continuation'
             ? 'Continue sentence'
@@ -176,7 +176,7 @@ export class PopoverContent {
         typeof state.action === 'string' ? undefined : state.action;
       if (resultAction?.id === SUGGEST_ALTERNATIVES_ACTION.id) {
         const refinements = dom.createDiv({
-          cls: 'inline-writing-assistant-refinements',
+          cls: 'steer-refinements',
         });
         refinements.createSpan({ text: 'Try:' });
         for (const refinement of SUGGESTION_REFINEMENTS) {
@@ -214,7 +214,7 @@ export class PopoverContent {
       return;
     }
     dom.createEl('div', {
-      cls: 'inline-writing-assistant-title',
+      cls: 'steer-title',
       text: 'Review fills',
     });
     const list = dom.createEl('ol');
@@ -253,9 +253,7 @@ export class PopoverContent {
       (event.metaKey || event.ctrlKey)
     ) {
       const instruction = dom
-        .querySelector<HTMLTextAreaElement>(
-          '.inline-writing-assistant-custom-input',
-        )
+        .querySelector<HTMLTextAreaElement>('.steer-custom-input')
         ?.value.trim();
       if (instruction) {
         event.preventDefault();
@@ -318,10 +316,10 @@ export class PopoverContent {
     activeId?: string,
   ): HTMLElement {
     const accessibleLabel = parent.createSpan({
-      cls: 'inline-writing-assistant-dialog-label',
+      cls: 'steer-dialog-label',
       text: label,
     });
-    accessibleLabel.id = `inline-writing-assistant-list-${crypto.randomUUID()}`;
+    accessibleLabel.id = `steer-list-${crypto.randomUUID()}`;
     const list = parent.createEl('div', {
       attr: {
         role: 'listbox',
@@ -352,7 +350,7 @@ export class PopoverContent {
     });
     if (shortcut)
       button.createSpan({
-        cls: 'inline-writing-assistant-option-number',
+        cls: 'steer-option-number',
         text: shortcut,
         attr: { 'aria-hidden': 'true' },
       });

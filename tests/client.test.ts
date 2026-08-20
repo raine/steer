@@ -86,8 +86,7 @@ describe('OpenAICompatibleClient', () => {
     ).rejects.toMatchObject({
       detail: {
         kind: 'config',
-        message:
-          'Enter a value for the X-API-Key header in Writing Assistant settings.',
+        message: 'Enter a value for the X-API-Key header in Steer settings.',
       },
     });
     expect(transport).not.toHaveBeenCalled();

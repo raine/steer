@@ -30,13 +30,13 @@ export function createAssistantTooltip(
 ): TooltipView {
   const dom = document.createElement('div');
   const body = document.createElement('div');
-  body.className = 'inline-writing-assistant-popover-body';
+  body.className = 'steer-popover-body';
   const label = document.createElement('span');
-  label.className = 'inline-writing-assistant-dialog-label';
-  label.id = `inline-writing-assistant-dialog-${crypto.randomUUID()}`;
-  label.textContent = 'Inline writing assistant';
+  label.className = 'steer-dialog-label';
+  label.id = `steer-dialog-${crypto.randomUUID()}`;
+  label.textContent = 'Steer';
   const live = document.createElement('div');
-  live.className = 'inline-writing-assistant-live-region';
+  live.className = 'steer-live-region';
   live.setAttribute('aria-live', 'polite');
   dom.append(label, body, live);
   let previousType: PopoverState['type'] = 'closed';
@@ -57,23 +57,20 @@ export function createAssistantTooltip(
       });
     }
     const chip = state.type === 'chip';
-    dom.style.setProperty(
-      '--inline-writing-assistant-pane-width',
-      `${view.dom.clientWidth}px`,
-    );
-    dom.toggleClass('inline-writing-assistant-chip-wrap', chip);
-    dom.toggleClass('inline-writing-assistant-popover', !chip);
+    dom.style.setProperty('--steer-pane-width', `${view.dom.clientWidth}px`);
+    dom.toggleClass('steer-chip-wrap', chip);
+    dom.toggleClass('steer-popover', !chip);
     if (state.type === 'chip') {
       dom.removeAttribute('role');
       dom.removeAttribute('aria-labelledby');
       dom.removeAttribute('tabindex');
       const toolbar = body.createDiv({
-        cls: 'inline-writing-assistant-toolbar',
+        cls: 'steer-toolbar',
         attr: { role: 'toolbar', 'aria-labelledby': label.id },
       });
       for (const [index, action] of state.actions.slice(0, 4).entries()) {
         const button = toolbar.createEl('button', {
-          cls: 'inline-writing-assistant-toolbar-action',
+          cls: 'steer-toolbar-action',
           text: index === 0 ? 'Alternatives' : action.name,
           attr: { type: 'button', title: action.name },
         });
@@ -86,7 +83,7 @@ export function createAssistantTooltip(
         if (index === 0) {
           addAlternativeDragGesture(button, body, state.session, action, host);
           const custom = toolbar.createEl('button', {
-            cls: 'inline-writing-assistant-toolbar-action',
+            cls: 'steer-toolbar-action',
             text: 'Custom',
             attr: { type: 'button', title: 'Custom instruction' },
           });
@@ -100,7 +97,7 @@ export function createAssistantTooltip(
       }
       if (state.canFill) {
         const fill = toolbar.createEl('button', {
-          cls: 'inline-writing-assistant-toolbar-action',
+          cls: 'steer-toolbar-action',
           text: 'Fill blanks',
           attr: { type: 'button', title: 'Fill blanks' },
         });
@@ -108,7 +105,7 @@ export function createAssistantTooltip(
       }
       if (state.actions.length > 4) {
         const more = toolbar.createEl('button', {
-          cls: 'inline-writing-assistant-toolbar-icon',
+          cls: 'steer-toolbar-icon',
           attr: {
             type: 'button',
             title: 'More writing actions',
@@ -119,7 +116,7 @@ export function createAssistantTooltip(
         more.addEventListener('click', () => host.openChip());
       }
       const close = toolbar.createEl('button', {
-        cls: 'inline-writing-assistant-toolbar-icon',
+        cls: 'steer-toolbar-icon',
         attr: {
           type: 'button',
           title: 'Dismiss writing actions',
@@ -134,7 +131,7 @@ export function createAssistantTooltip(
       dom.setAttribute('aria-labelledby', label.id);
       dom.tabIndex = -1;
       const close = body.createEl('button', {
-        cls: 'inline-writing-assistant-close',
+        cls: 'steer-close',
         attr: {
           type: 'button',
           title: 'Close',
@@ -181,10 +178,7 @@ export function createAssistantTooltip(
     positioned: () => {
       const paneWidth = view.dom.clientWidth;
       if (paneWidth !== renderedPaneWidth) {
-        dom.style.setProperty(
-          '--inline-writing-assistant-pane-width',
-          `${paneWidth}px`,
-        );
+        dom.style.setProperty('--steer-pane-width', `${paneWidth}px`);
         renderedPaneWidth = paneWidth;
       }
       dom.style.marginLeft = '0px';
@@ -219,7 +213,7 @@ function addAlternativeDragGesture(
   const showMenu = (): void => {
     if (menu) return;
     menu = body.createDiv({
-      cls: 'inline-writing-assistant-drag-menu',
+      cls: 'steer-drag-menu',
       attr: { role: 'menu', 'aria-label': 'Alternative refinements' },
     });
     menu.style.left = `${button.offsetLeft}px`;

@@ -4,10 +4,10 @@ import { DocumentContextStore } from './context/store';
 import { DebugLogStore } from './debug/log-store';
 import { SerializedWriter } from './persistence/serialized-writer';
 import { DEFAULT_SETTINGS, migrateSettings } from './settings';
-import { InlineWritingAssistantSettingTab } from './settings-tab';
+import { SteerSettingTab } from './settings-tab';
 import type { PluginSettings } from './types';
 
-export default class InlineWritingAssistantPlugin extends Plugin {
+export default class SteerPlugin extends Plugin {
   override settings: PluginSettings = structuredClone(DEFAULT_SETTINGS);
   readonly debugLogs = new DebugLogStore(() => this.settings.debug.enabled);
   private runtime: AssistantRuntime | undefined;
@@ -25,7 +25,7 @@ export default class InlineWritingAssistantPlugin extends Plugin {
     );
     this.runtime = new AssistantRuntime(this, contexts);
     this.runtime.load();
-    this.addSettingTab(new InlineWritingAssistantSettingTab(this.app, this));
+    this.addSettingTab(new SteerSettingTab(this.app, this));
   }
 
   override onunload(): void {
