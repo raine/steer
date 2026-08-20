@@ -33,6 +33,42 @@
   font-weight: var(--font-semibold);
 }
 
+.inline-writing-assistant-prompt-group {
+  background: var(--background-primary-alt);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  margin: var(--size-4-6) 0;
+  padding: var(--size-4-4);
+}
+
+.inline-writing-assistant-prompt-group > h3 {
+  margin-block: 0 var(--size-2-2);
+}
+
+.inline-writing-assistant-prompt-group > .setting-item-description {
+  margin-block: 0 var(--size-4-3);
+}
+
+.inline-writing-assistant-prompt-group > .setting-item {
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.inline-writing-assistant-modified-badge {
+  background: var(--background-modifier-hover);
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  display: none;
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-normal);
+  margin-inline-start: var(--size-2-2);
+  padding: 0 var(--size-2-2);
+}
+
+.inline-writing-assistant-prompt-setting.is-modified
+  .inline-writing-assistant-modified-badge {
+  display: inline-block;
+}
+
 .inline-writing-assistant-action-setting,
 .inline-writing-assistant-prompt-setting {
   align-items: flex-start;

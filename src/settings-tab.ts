@@ -1,5 +1,5 @@
 import { Notice, PluginSettingTab, Setting } from 'obsidian';
-import type { App } from 'obsidian';
+import type { App, ExtraButtonComponent } from 'obsidian';
 import type InlineWritingAssistantPlugin from './main';
 import {
   isReasoningEffort,
@@ -11,7 +11,7 @@ import {
 import { OpenAICompatibleClient } from './llm/client';
 import { toAssistantError } from './llm/errors';
 import { obsidianTransport } from './llm/obsidian-transport';
-import { SUGGESTION_COUNT_TOKEN } from './prompts/templates';
+import { DEFAULT_PROMPTS, SUGGESTION_COUNT_TOKEN } from './prompts/templates';
 
 export class InlineWritingAssistantSettingTab extends PluginSettingTab {
   private readonly collapsedProviders = new Set<string>();
@@ -185,87 +185,153 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
     new Setting(this.containerEl).setName('Prompts').setHeading();
     this.containerEl.createEl('p', {
       cls: 'setting-item-description',
-      text: 'Instructions sent to the model. Output prompts define the JSON response contract, so changes must remain compatible with the parser.',
+      text: 'Instructions sent to the model, grouped by the operation that uses them.',
     });
-    this.renderPrompt('System', 'Sent with every assistant request.', 'system');
-    this.renderPrompt(
+
+    const core = this.createPromptGroup(
+      'Core instruction',
+      'Applies to every assistant request.',
+    );
+    this.renderPrompt(core, 'System', 'Defines the assistant role.', 'system');
+
+    const alternatives = this.createPromptGroup(
       'Alternatives',
-      'Base instruction for Suggest alternatives.',
+      'The base instruction and optional refinements for selected text.',
+    );
+    this.renderPrompt(
+      alternatives,
+      'Base prompt',
+      'Used before any refinement.',
       'alternatives',
     );
     this.renderPrompt(
-      'Continue sentence',
-      'Instruction for suggestions at the cursor.',
-      'continuation',
-    );
-    this.renderPrompt(
-      'Fill blanks',
-      'Instruction for filling markers.',
-      'fill',
-    );
-    this.renderPrompt(
+      alternatives,
       'Simpler',
-      'Refinement instruction for simpler alternatives.',
+      'Requests simpler alternatives.',
       'simpler',
       true,
     );
     this.renderPrompt(
+      alternatives,
       'Shorter',
-      'Refinement instruction for shorter alternatives.',
+      'Requests shorter alternatives.',
       'shorter',
       true,
     );
     this.renderPrompt(
+      alternatives,
       'More natural',
-      'Refinement instruction for more natural alternatives.',
+      'Requests more natural alternatives.',
       'more-natural',
       true,
     );
     this.renderPrompt(
+      alternatives,
       'Something else',
-      'Refinement instruction for different alternatives.',
+      'Requests different wording or framing.',
       'something-else',
       true,
     );
+
+    const operations = this.createPromptGroup(
+      'Other operations',
+      'Instructions for cursor continuation and blank filling.',
+    );
     this.renderPrompt(
-      'Suggestion output',
-      `JSON instructions for suggestions. ${SUGGESTION_COUNT_TOKEN} is replaced with the configured count.`,
+      operations,
+      'Continue sentence',
+      'Generates suggestions at the cursor.',
+      'continuation',
+    );
+    this.renderPrompt(
+      operations,
+      'Fill blanks',
+      'Generates replacements for blank markers.',
+      'fill',
+    );
+
+    const output = this.createPromptGroup(
+      'Output contracts',
+      'These prompts define the JSON response format and must remain compatible with the parser.',
+    );
+    this.renderPrompt(
+      output,
+      'Suggestions',
+      `${SUGGESTION_COUNT_TOKEN} is replaced with the configured suggestion count.`,
       'suggestionOutput',
     );
     this.renderPrompt(
-      'Fill output',
-      'JSON instructions for blank fills.',
+      output,
+      'Blank fills',
+      'Defines the JSON contract for blank replacements.',
       'fillOutput',
     );
   }
 
+  private createPromptGroup(name: string, description: string): HTMLElement {
+    const group = this.containerEl.createDiv({
+      cls: 'inline-writing-assistant-prompt-group',
+    });
+    group.createEl('h3', { text: name });
+    group.createEl('p', {
+      cls: 'setting-item-description',
+      text: description,
+    });
+    return group;
+  }
+
   private renderPrompt(
+    parent: HTMLElement,
     name: string,
     description: string,
     key: keyof Omit<PromptSettings, 'refinements'> | SuggestionRefinementId,
     refinement = false,
   ): void {
     const prompts = this.plugin.settings.prompts;
+    const promptKey = key as keyof Omit<PromptSettings, 'refinements'>;
+    const refinementKey = key as SuggestionRefinementId;
     const value = refinement
-      ? prompts.refinements[key as SuggestionRefinementId]
-      : prompts[key as keyof Omit<PromptSettings, 'refinements'>];
-    new Setting(this.containerEl)
+      ? prompts.refinements[refinementKey]
+      : prompts[promptKey];
+    const defaultValue = refinement
+      ? DEFAULT_PROMPTS.refinements[refinementKey]
+      : DEFAULT_PROMPTS[promptKey];
+    const setting = new Setting(parent)
       .setClass('inline-writing-assistant-prompt-setting')
       .setName(name)
-      .setDesc(description)
-      .addTextArea((text) =>
-        text.setValue(value).onChange(async (next) => {
-          if (refinement)
-            prompts.refinements[key as SuggestionRefinementId] = next.slice(
-              0,
-              12_000,
-            );
-          else
-            prompts[key as keyof Omit<PromptSettings, 'refinements'>] =
-              next.slice(0, 12_000);
+      .setDesc(description);
+    setting.nameEl.createSpan({
+      cls: 'inline-writing-assistant-modified-badge',
+      text: 'Modified',
+    });
+    let resetButton: ExtraButtonComponent | undefined;
+    const updateModified = (current: string): void => {
+      const modified = current !== defaultValue;
+      setting.settingEl.toggleClass('is-modified', modified);
+      resetButton?.setDisabled(!modified);
+    };
+    setting.addTextArea((text) =>
+      text.setValue(value).onChange(async (next) => {
+        const bounded = next.slice(0, 12_000);
+        if (refinement) prompts.refinements[refinementKey] = bounded;
+        else prompts[promptKey] = bounded;
+        updateModified(bounded);
+        await this.plugin.saveSettings();
+      }),
+    );
+    setting.addExtraButton((button) => {
+      resetButton = button;
+      button
+        .setIcon('rotate-ccw')
+        .setTooltip('Reset to default')
+        .onClick(async () => {
+          if (refinement) prompts.refinements[refinementKey] = defaultValue;
+          else prompts[promptKey] = defaultValue;
           await this.plugin.saveSettings();
-        }),
-      );
+          this.display();
+        });
+    });
+    updateModified(value);
   }
 
   private renderProvider(provider: LlmProvider, index: number): void {
