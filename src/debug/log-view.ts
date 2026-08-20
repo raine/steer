@@ -50,8 +50,14 @@ export class DebugLogView extends ItemView {
       content.createEl('p', { text: 'This debug entry is unavailable.' });
       return;
     }
-    content.createEl('h2', { text: 'LLM call' });
-    content.createEl('p', { text: entrySummary(entry) });
+    const header = content.createDiv({
+      cls: 'inline-writing-assistant-debug-header',
+    });
+    header.createEl('h2', { text: 'LLM call' });
+    content.createEl('p', {
+      cls: 'inline-writing-assistant-debug-summary',
+      text: entrySummary(entry),
+    });
     for (const message of entry.messages) {
       content.createEl('h3', {
         text: message.role === 'system' ? 'System prompt' : 'User prompt',

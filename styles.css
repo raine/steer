@@ -18,7 +18,24 @@
   box-sizing: border-box;
   height: 100%;
   overflow: auto;
-  padding: var(--size-4-6);
+  padding: 0 1.5rem 1.5rem;
+}
+
+.inline-writing-assistant-debug-header {
+  -webkit-app-region: drag;
+  box-sizing: border-box;
+  margin-inline-start: -1.5rem;
+  padding: 2.5rem 1.5rem 0.75rem;
+  user-select: none;
+  width: calc(100% - 2rem);
+}
+
+.inline-writing-assistant-debug-header h2 {
+  margin: 0;
+}
+
+.inline-writing-assistant-debug-summary {
+  margin-block-start: 0;
 }
 
 .inline-writing-assistant-debug-view pre {
