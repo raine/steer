@@ -272,7 +272,11 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
     const group = this.containerEl.createDiv({
       cls: 'inline-writing-assistant-prompt-group',
     });
-    group.createEl('h3', { text: name });
+    group.createEl('div', {
+      cls: 'inline-writing-assistant-prompt-group-title',
+      text: name,
+      attr: { role: 'heading', 'aria-level': '3' },
+    });
     group.createEl('p', {
       cls: 'setting-item-description',
       text: description,
