@@ -19,6 +19,20 @@ from the current coding or investigation session.
 Never edit the plugin's `data.json` directly. The running plugin owns its
 in-memory settings and persists context through the CLI operation.
 
+## Resolve the vault
+
+Use the active vault instead of searching the filesystem:
+
+```sh
+vault="$(obsidian vault info=name | tail -n 1)"
+```
+
+If that produces no vault name, run `obsidian vaults verbose`. Use the only
+listed vault automatically. Ask the user which vault to use only when multiple
+vaults are listed and the intended one is ambiguous. Do not scan the home
+directory or application bundle for the CLI or vault. Use `obsidian help`, not
+`obsidian --help`, when command discovery is necessary.
+
 ## Create the handoff
 
 Choose a vault-relative Markdown path. Create a private temporary request file
@@ -65,7 +79,7 @@ cat >"$request" <<'JSON'
   "context": "The feature is complete. Explain the user benefit before implementation details."
 }
 JSON
-obsidian vault="VAULT NAME" steer:handoff request="$request"
+obsidian vault="$vault" steer:handoff request="$request"
 ```
 
 Put `vault="..."` before the command name. Parameters use `name=value` syntax.
