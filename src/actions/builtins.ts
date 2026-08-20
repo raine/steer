@@ -36,7 +36,7 @@ export const SUGGESTION_REFINEMENTS: readonly SuggestionRefinement[] = [
     id: 'something-else',
     name: 'Something else',
     prompt:
-      'Offer substantially different phrases that fit naturally in the same context and preserve the intended meaning. Make them distinct from the original and from each other.',
+      'Offer substantially different phrases that fit naturally in the same context. Keep them broadly aligned with what the passage is trying to say, but feel free to change the nuance or framing. Make them distinct from the original and from each other.',
   },
 ];
 
