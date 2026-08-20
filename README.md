@@ -8,7 +8,8 @@ you ask, shows you the result, and never changes your note until you accept it.
 ## Features
 
 - Rewrite selected text with built-in or custom actions.
-- Generate alternatives and refine them by tone, length, or instruction.
+- Generate alternatives for selected text and refine them by tone, length, or
+  instruction.
 - Apply free-text instructions to selections or complete notes.
 - Continue a sentence from the cursor.
 - Fill `???` and `{{described blanks}}` from surrounding context.
