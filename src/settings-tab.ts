@@ -93,6 +93,8 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
           }),
       );
 
+    this.renderDebugLog();
+
     this.containerEl.createEl('p', {
       cls: 'inline-writing-assistant-settings-disclosure',
       text: 'Selection and fill requests send the active note and its context. Data is sent only after an explicit action. The plugin has no telemetry and does not scan the vault.',
@@ -179,6 +181,58 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
         this.display();
       }),
     );
+  }
+
+  private renderDebugLog(): void {
+    new Setting(this.containerEl)
+      .setName('Debug log')
+      .setHeading()
+      .addButton((button) =>
+        button
+          .setButtonText('Clear')
+          .setDisabled(this.plugin.debugLogs.entries().length === 0)
+          .onClick(() => {
+            this.plugin.debugLogs.clear();
+            this.display();
+          }),
+      );
+    new Setting(this.containerEl)
+      .setName('Log LLM calls')
+      .setDesc(
+        'Keep up to 100 calls in memory, including prompts, responses, errors, model names, and timing. Logs are cleared when Obsidian restarts.',
+      )
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.debug.enabled)
+          .onChange(async (enabled) => {
+            this.plugin.settings.debug.enabled = enabled;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    const entries = this.plugin.debugLogs.entries();
+    if (entries.length === 0) {
+      this.containerEl.createEl('p', {
+        cls: 'setting-item-description inline-writing-assistant-debug-empty',
+        text: 'No LLM calls recorded.',
+      });
+      return;
+    }
+    const list = this.containerEl.createDiv({
+      cls: 'inline-writing-assistant-debug-list',
+    });
+    for (const entry of entries) {
+      const time = new Date(entry.startedAt).toLocaleTimeString();
+      const status = entry.error ? 'Failed' : 'Succeeded';
+      new Setting(list)
+        .setName(`${time} · ${entry.provider} · ${entry.model}`)
+        .setDesc(`${status} · ${Math.round(entry.durationMs)} ms`)
+        .addButton((button) =>
+          button.setButtonText('Open').onClick(() => {
+            void this.plugin.openDebugEntry(entry.id);
+          }),
+        );
+    }
   }
 
   private renderPrompts(): void {
@@ -536,6 +590,8 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
                 })),
               },
               obsidianTransport,
+              30_000,
+              (result) => this.plugin.debugLogs.record(result),
             );
             await client.complete([
               {

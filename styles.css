@@ -1,3 +1,36 @@
+.inline-writing-assistant-debug-list {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.inline-writing-assistant-debug-list > .setting-item {
+  margin: 0;
+  padding-inline: var(--size-4-3);
+}
+
+.inline-writing-assistant-debug-empty {
+  margin-block: var(--size-4-2) var(--size-4-6);
+}
+
+.inline-writing-assistant-debug-view {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: var(--size-4-6);
+}
+
+.inline-writing-assistant-debug-view pre {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  max-height: 40vh;
+  overflow: auto;
+  padding: var(--size-4-4);
+  white-space: pre-wrap;
+}
+
 .inline-writing-assistant-settings-disclosure {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
@@ -403,8 +436,16 @@
   margin: 0;
 }
 
+.inline-writing-assistant-context-title-controls {
+  align-items: center;
+  display: flex;
+  font-size: var(--font-ui-smaller);
+  gap: var(--size-4-2);
+}
+
 .inline-writing-assistant-context-title button {
   flex: 0 0 auto;
+  margin-inline-start: var(--size-2-2);
 }
 
 .inline-writing-assistant-context-view textarea {

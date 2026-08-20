@@ -74,10 +74,11 @@ entire edit.
 
 Use **Writing assistant** to open the right-side view for the active note.
 Context is stored in plugin data by note path and follows note renames. The
-panel also provides per-note provider, model, reasoning effort, and selection
-popup settings. Each note inherits the global values until an override is
-selected. Choosing another provider clears the note's model and reasoning
-overrides. The mappings are removed when a note is deleted.
+panel also provides per-note provider, model, and reasoning effort settings.
+Each note inherits the global values until an override is selected. Choosing
+another provider clears the note's model and reasoning overrides. The mappings
+are removed when a note is deleted. A toggle beside **Global settings** controls
+the automatic selection popup globally.
 
 On Obsidian Desktop, the same view accepts an absolute path to a Claude Code or
 Pi session JSONL file. Attaching it stores a cleaned snapshot containing user
@@ -113,6 +114,11 @@ a bottom sheet in narrow panes.
 
 ## Privacy and safety
 
+The optional in-memory debug log records up to 100 LLM calls with their system
+prompt, user prompt, response or error, model, and timing. Entries open in a
+separate Obsidian window and are cleared when Obsidian restarts. Debug logging
+is disabled by default.
+
 Requests occur only after an explicit command or click. The selection toolbar
 does not send data. Selection and sentence continuation operations send the
 complete active note with the target range or cursor marked, plus context saved
@@ -122,9 +128,9 @@ message without note text or document context.
 
 The plugin reads the active note and any conversation JSONL path explicitly
 attached in the Writing assistant view. It does not scan the vault or agent
-history, collect telemetry, execute remote code, or log prompts, note contents,
-context, model responses, or header values. Model output is rendered and
-inserted as plain text.
+history, collect telemetry, execute remote code, or log header values. Prompt,
+note, context, and response content stays in memory only when debug logging is
+enabled. Model output is rendered and inserted as plain text.
 
 Provider header values are stored through Obsidian's secret storage. Provider
 settings contain only secret identifiers. Per-document context and cleaned

@@ -6,6 +6,7 @@ import { listActions } from '../actions/registry';
 import { SUGGEST_ALTERNATIVES_ACTION } from '../actions/builtins';
 import type { SuggestionRefinement } from '../actions/builtins';
 import type { DocumentContextStore } from '../context/store';
+import type { DebugLogStore } from '../debug/log-store';
 import {
   applyFills,
   captureBlanks,
@@ -33,6 +34,7 @@ import { RequestClock } from './controller';
 interface AssistantHost {
   app: App;
   settings: PluginSettings;
+  debugLogs: DebugLogStore;
 }
 
 export class AssistantController {
@@ -58,12 +60,7 @@ export class AssistantController {
           this.requests.next();
         },
       },
-      () => {
-        const path = this.host.app.workspace.getActiveFile()?.path;
-        return path
-          ? this.contexts.getShowSelectionChip(path)
-          : this.host.settings.ui.showSelectionChip;
-      },
+      () => this.contexts.getGlobalShowSelectionChip(),
     );
   }
 
@@ -74,6 +71,10 @@ export class AssistantController {
   unload(): void {
     this.requests.next();
     this.popover.close();
+  }
+
+  selectionPopupSettingChanged(): void {
+    if (this.popover.state().type === 'chip') this.popover.close();
   }
 
   fileChanged(filePath: string | null): void {
@@ -352,6 +353,8 @@ export class AssistantController {
     return new OpenAICompatibleClient(
       this.contexts.getResolvedLlm(filePath),
       obsidianTransport,
+      30_000,
+      (result) => this.host.debugLogs.record(result),
     );
   }
 

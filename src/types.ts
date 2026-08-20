@@ -53,7 +53,6 @@ export interface DocumentLlmOverride {
   providerId?: string;
   model?: string;
   reasoningEffort?: ReasoningEffort;
-  showSelectionChip?: boolean;
 }
 
 export type SuggestionRefinementId =
@@ -73,7 +72,7 @@ export interface PromptSettings {
 }
 
 export interface PluginSettings {
-  version: 9;
+  version: 10;
   providers: LlmProvider[];
   defaultProviderId: string;
   defaults: {
@@ -81,6 +80,9 @@ export interface PluginSettings {
   };
   ui: {
     showSelectionChip: boolean;
+  };
+  debug: {
+    enabled: boolean;
   };
   prompts: PromptSettings;
   actions: UserAction[];

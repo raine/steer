@@ -13,7 +13,7 @@ import {
   type UserAction,
 } from './types';
 
-export const SETTINGS_VERSION = 9 as const;
+export const SETTINGS_VERSION = 10 as const;
 export const DEFAULT_PROVIDER_ID = 'default-provider';
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
@@ -37,6 +37,9 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   },
   ui: {
     showSelectionChip: true,
+  },
+  debug: {
+    enabled: false,
   },
   prompts: structuredClone(DEFAULT_PROMPTS),
   actions: STARTER_ACTIONS.map((action) => ({ ...action })),
@@ -89,8 +92,6 @@ function migrateDocumentLlmOverrides(
         override.model = candidate.model.trim();
       const effort = optionalReasoningEffort(candidate.reasoningEffort);
       if (effort !== undefined) override.reasoningEffort = effort;
-      if (typeof candidate.showSelectionChip === 'boolean')
-        override.showSelectionChip = candidate.showSelectionChip;
       return Object.keys(override).length > 0 ? [[path, override]] : [];
     }),
   );
@@ -278,6 +279,7 @@ export function migrateSettings(
   const root = isRecord(stored) ? stored : {};
   const defaults = isRecord(root.defaults) ? root.defaults : {};
   const ui = isRecord(root.ui) ? root.ui : {};
+  const debug = isRecord(root.debug) ? root.debug : {};
   const providers = migrateProviders(root);
   const providerIds = new Set(providers.map(({ id }) => id));
   const candidateDefault = stringValue(root.defaultProviderId, '');
@@ -302,6 +304,12 @@ export function migrateSettings(
         typeof ui.showSelectionChip === 'boolean'
           ? ui.showSelectionChip
           : DEFAULT_SETTINGS.ui.showSelectionChip,
+    },
+    debug: {
+      enabled:
+        typeof debug.enabled === 'boolean'
+          ? debug.enabled
+          : DEFAULT_SETTINGS.debug.enabled,
     },
     prompts: migratePrompts(root.prompts),
     actions: migrateActions(root.actions, makeId),

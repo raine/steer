@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { LlmDebugResult } from '../src/debug/log-store';
 import { OpenAICompatibleClient, type LlmTransport } from '../src/llm/client';
 import { AssistantFailure } from '../src/llm/errors';
 
@@ -33,6 +34,26 @@ describe('OpenAICompatibleClient', () => {
       messages,
       reasoning_effort: 'high',
     });
+  });
+
+  it('reports prompts and extracted responses to the debug observer', async () => {
+    const transport = vi.fn<LlmTransport>().mockResolvedValue({
+      status: 200,
+      body: JSON.stringify({ choices: [{ message: { content: 'response' } }] }),
+    });
+    const debug = vi.fn<(result: LlmDebugResult) => void>();
+    await new OpenAICompatibleClient(
+      settings,
+      transport,
+      30_000,
+      debug,
+    ).complete(messages);
+
+    const result = debug.mock.calls[0]?.[0];
+    expect(result?.provider).toBe('Test');
+    expect(result?.model).toBe('test-model');
+    expect(result?.messages).toEqual(messages);
+    expect(result?.response).toBe('response');
   });
 
   it('omits custom headers when none are configured', async () => {

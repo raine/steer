@@ -1,3 +1,4 @@
+import type { LlmDebugResult } from '../debug/log-store';
 import type { ResolvedLlmProvider } from '../types';
 import {
   AssistantFailure,
@@ -33,6 +34,7 @@ export class OpenAICompatibleClient {
     private readonly settings: ResolvedLlmProvider,
     private readonly transport: LlmTransport,
     private readonly timeoutMs = 30_000,
+    private readonly debug?: (result: LlmDebugResult) => void,
   ) {}
 
   async complete(messages: readonly ChatMessage[]): Promise<string> {
@@ -81,6 +83,8 @@ export class OpenAICompatibleClient {
     if (this.settings.reasoningEffort)
       requestBody.reasoning_effort = this.settings.reasoningEffort;
 
+    const startedAt = Date.now();
+    const started = performance.now();
     try {
       const response = await Promise.race([
         this.transport({
@@ -107,11 +111,37 @@ export class OpenAICompatibleClient {
           message: 'The endpoint returned invalid JSON.',
         });
       }
-      return extractOpenAIContent(body);
+      const content = extractOpenAIContent(body);
+      this.recordDebug({
+        startedAt,
+        durationMs: performance.now() - started,
+        provider: this.settings.name,
+        model: this.settings.model,
+        messages,
+        response: content,
+      });
+      return content;
     } catch (error) {
-      throw new AssistantFailure(toAssistantError(error));
+      const detail = toAssistantError(error);
+      this.recordDebug({
+        startedAt,
+        durationMs: performance.now() - started,
+        provider: this.settings.name,
+        model: this.settings.model,
+        messages,
+        error: detail.message,
+      });
+      throw new AssistantFailure(detail);
     } finally {
       if (timeout !== undefined) clearTimeout(timeout);
+    }
+  }
+
+  private recordDebug(result: LlmDebugResult): void {
+    try {
+      this.debug?.(result);
+    } catch {
+      // Debug logging cannot affect assistant requests.
     }
   }
 }

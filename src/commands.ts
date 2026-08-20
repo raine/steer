@@ -6,6 +6,7 @@ import type {
   WorkspaceLeaf,
 } from 'obsidian';
 import { DocumentContextView, CONTEXT_VIEW_TYPE } from './context/context-view';
+import { DebugLogView, DEBUG_LOG_VIEW_TYPE } from './debug/log-view';
 import type { DocumentContextStore } from './context/store';
 import type InlineWritingAssistantPlugin from './main';
 import { AssistantController } from './session/assistant-controller';
@@ -30,10 +31,17 @@ export class AssistantRuntime {
   load(): void {
     this.plugin.registerEditorExtension(this.assistant.extension());
     this.plugin.registerView(
+      DEBUG_LOG_VIEW_TYPE,
+      (leaf) => new DebugLogView(leaf, this.plugin.debugLogs),
+    );
+    this.plugin.registerView(
       CONTEXT_VIEW_TYPE,
       (leaf) =>
-        new DocumentContextView(leaf, this.contexts, () =>
-          this.openGlobalSettings(),
+        new DocumentContextView(
+          leaf,
+          this.contexts,
+          () => this.openGlobalSettings(),
+          () => this.assistant.selectionPopupSettingChanged(),
         ),
     );
     this.registerCommands();
@@ -80,6 +88,15 @@ export class AssistantRuntime {
 
   unload(): void {
     this.assistant.unload();
+  }
+
+  async openDebugEntry(entryId: string): Promise<void> {
+    const leaf = this.plugin.app.workspace.openPopoutLeaf();
+    await leaf.setViewState({
+      type: DEBUG_LOG_VIEW_TYPE,
+      active: true,
+      state: { entryId },
+    });
   }
 
   private registerCommands(): void {

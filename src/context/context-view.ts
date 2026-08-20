@@ -1,4 +1,4 @@
-import { ItemView, Notice, Platform } from 'obsidian';
+import { ItemView, Notice, Platform, ToggleComponent } from 'obsidian';
 import type { TFile, WorkspaceLeaf } from 'obsidian';
 import { REASONING_EFFORT_OPTIONS, type ReasoningEffort } from '../types';
 import { loadConversationFile } from './conversation';
@@ -20,13 +20,14 @@ export class DocumentContextView extends ItemView {
   private modelDescription: HTMLElement | null = null;
   private modelReset: HTMLButtonElement | null = null;
   private effortSelect: HTMLSelectElement | null = null;
-  private selectionPopupSelect: HTMLSelectElement | null = null;
+  private selectionPopupToggle: ToggleComponent | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     leaf: WorkspaceLeaf,
     private readonly store: DocumentContextStore,
     private readonly openGlobalSettings: () => void,
+    private readonly selectionPopupChanged: () => void,
   ) {
     super(leaf);
   }
@@ -51,7 +52,21 @@ export class DocumentContextView extends ItemView {
       cls: 'inline-writing-assistant-context-title',
     });
     heading.createEl('h2', { text: 'Writing assistant' });
-    const settingsButton = heading.createEl('button', {
+    const controls = heading.createDiv({
+      cls: 'inline-writing-assistant-context-title-controls',
+    });
+    controls.createSpan({ text: 'Selection popup' });
+    this.selectionPopupToggle = new ToggleComponent(controls)
+      .setValue(this.store.getGlobalShowSelectionChip())
+      .onChange(async (show) => {
+        await this.store.setGlobalShowSelectionChip(show);
+        this.selectionPopupChanged();
+      });
+    this.selectionPopupToggle.toggleEl.setAttribute(
+      'aria-label',
+      'Show selection popup',
+    );
+    const settingsButton = controls.createEl('button', {
       text: 'Global settings',
       attr: { type: 'button' },
     });
@@ -186,30 +201,6 @@ export class DocumentContextView extends ItemView {
     for (const [value, label] of REASONING_EFFORT_OPTIONS)
       this.effortSelect.createEl('option', { value, text: label });
     this.effortSelect.addEventListener('change', () => void this.saveEffort());
-
-    const selectionPopup = this.createSettingRow(content, 'Selection popup');
-    selectionPopup.description.setText(
-      'Show writing actions automatically after selecting text.',
-    );
-    this.selectionPopupSelect = selectionPopup.control.createEl('select', {
-      attr: { 'aria-label': 'Selection popup for this note' },
-    });
-    this.selectionPopupSelect.createEl('option', {
-      value: 'inherit',
-      text: 'Use global',
-    });
-    this.selectionPopupSelect.createEl('option', {
-      value: 'show',
-      text: 'Show',
-    });
-    this.selectionPopupSelect.createEl('option', {
-      value: 'hide',
-      text: 'Hide',
-    });
-    this.selectionPopupSelect.addEventListener(
-      'change',
-      () => void this.saveSelectionPopup(),
-    );
   }
 
   private createSettingRow(
@@ -228,13 +219,15 @@ export class DocumentContextView extends ItemView {
   }
 
   private renderRequestSettings(): void {
+    this.selectionPopupToggle?.setValue(
+      this.store.getGlobalShowSelectionChip(),
+    );
     if (
       !this.providerSelect ||
       !this.modelInput ||
       !this.modelDescription ||
       !this.modelReset ||
-      !this.effortSelect ||
-      !this.selectionPopupSelect
+      !this.effortSelect
     )
       return;
     const defaultProvider = this.store.getDefaultProvider();
@@ -274,19 +267,6 @@ export class DocumentContextView extends ItemView {
     );
     if (inherit)
       inherit.text = `Provider: ${effortLabel(provider.reasoningEffort)}`;
-    this.selectionPopupSelect.disabled = !this.file;
-    this.selectionPopupSelect.value =
-      override?.showSelectionChip === undefined
-        ? 'inherit'
-        : override.showSelectionChip
-          ? 'show'
-          : 'hide';
-    const popupInherit =
-      this.selectionPopupSelect.querySelector<HTMLOptionElement>(
-        'option[value="inherit"]',
-      );
-    if (popupInherit)
-      popupInherit.text = `Global: ${this.store.getGlobalShowSelectionChip() ? 'On' : 'Off'}`;
   }
 
   private async saveProvider(): Promise<void> {
@@ -322,16 +302,6 @@ export class DocumentContextView extends ItemView {
   private async resetModel(): Promise<void> {
     if (!this.file) return;
     await this.store.setModelOverride(this.file.path, '');
-    this.renderRequestSettings();
-  }
-
-  private async saveSelectionPopup(): Promise<void> {
-    if (!this.file || !this.selectionPopupSelect) return;
-    const show =
-      this.selectionPopupSelect.value === 'inherit'
-        ? undefined
-        : this.selectionPopupSelect.value === 'show';
-    await this.store.setSelectionChipOverride(this.file.path, show);
     this.renderRequestSettings();
   }
 

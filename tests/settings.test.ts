@@ -12,7 +12,7 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 9,
+      version: 10,
       providers: [
         {
           id: DEFAULT_PROVIDER.id,
@@ -26,6 +26,7 @@ describe('migrateSettings', () => {
       defaultProviderId: DEFAULT_PROVIDER.id,
       defaults: DEFAULT_SETTINGS.defaults,
       ui: DEFAULT_SETTINGS.ui,
+      debug: DEFAULT_SETTINGS.debug,
       prompts: DEFAULT_PROMPTS,
     });
   });
@@ -88,7 +89,6 @@ describe('migrateSettings', () => {
         'note.md': {
           model: ' note-model ',
           reasoningEffort: 'high',
-          showSelectionChip: false,
         },
         'endpoint-default.md': { reasoningEffort: '' },
         'bad.md': { model: '', reasoningEffort: 'extreme' },
@@ -98,7 +98,6 @@ describe('migrateSettings', () => {
       'note.md': {
         model: 'note-model',
         reasoningEffort: 'high',
-        showSelectionChip: false,
       },
       'endpoint-default.md': { reasoningEffort: '' },
     });
