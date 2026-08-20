@@ -1,14 +1,14 @@
-import type { UserAction } from '../types';
+import { DEFAULT_PROMPTS } from '../prompts/templates';
+import type { SuggestionRefinementId, UserAction } from '../types';
 
 export const SUGGEST_ALTERNATIVES_ACTION = {
   id: 'builtin-suggest-alternatives',
   name: 'Suggest alternatives',
-  prompt:
-    'Suggest alternative phrasings that preserve the meaning and fit the surrounding prose.',
+  prompt: DEFAULT_PROMPTS.alternatives,
 } as const;
 
 export interface SuggestionRefinement {
-  id: string;
+  id: SuggestionRefinementId;
   name: string;
   prompt: string;
 }
@@ -17,26 +17,22 @@ export const SUGGESTION_REFINEMENTS: readonly SuggestionRefinement[] = [
   {
     id: 'simpler',
     name: 'Simpler',
-    prompt:
-      'Use simpler vocabulary and sentence structure while preserving the meaning and important details.',
+    prompt: DEFAULT_PROMPTS.refinements.simpler,
   },
   {
     id: 'shorter',
     name: 'Shorter',
-    prompt:
-      'Make each alternative shorter while preserving the important meaning.',
+    prompt: DEFAULT_PROMPTS.refinements.shorter,
   },
   {
     id: 'more-natural',
     name: 'More natural',
-    prompt:
-      'Make each alternative sound more natural and conversational while preserving the meaning.',
+    prompt: DEFAULT_PROMPTS.refinements['more-natural'],
   },
   {
     id: 'something-else',
     name: 'Something else',
-    prompt:
-      'Offer substantially different phrases that fit naturally in the same context. Keep them broadly aligned with what the passage is trying to say, but feel free to change the nuance or framing. Make them distinct from the original and from each other.',
+    prompt: DEFAULT_PROMPTS.refinements['something-else'],
   },
 ];
 

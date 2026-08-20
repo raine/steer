@@ -1,4 +1,5 @@
 import { STARTER_ACTIONS } from './actions/builtins';
+import { DEFAULT_PROMPTS } from './prompts/templates';
 import { validateAndJoinEndpoint } from './llm/endpoint';
 import type { LoadedConversation } from './context/conversation';
 import {
@@ -6,12 +7,13 @@ import {
   type DocumentLlmOverride,
   type LlmProvider,
   type PluginSettings,
+  type PromptSettings,
   type ProviderHeader,
   type ReasoningEffort,
   type UserAction,
 } from './types';
 
-export const SETTINGS_VERSION = 7 as const;
+export const SETTINGS_VERSION = 8 as const;
 export const DEFAULT_PROVIDER_ID = 'default-provider';
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   ui: {
     showSelectionChip: true,
   },
+  prompts: structuredClone(DEFAULT_PROMPTS),
   actions: STARTER_ACTIONS.map((action) => ({ ...action })),
   documentContexts: {},
   conversationContexts: {},
@@ -171,6 +174,35 @@ function migrateProviders(root: Record<string, unknown>): LlmProvider[] {
     : [{ ...DEFAULT_PROVIDER, headers: [] }];
 }
 
+function migratePrompts(value: unknown): PromptSettings {
+  const candidate = isRecord(value) ? value : {};
+  const refinements = isRecord(candidate.refinements)
+    ? candidate.refinements
+    : {};
+  const prompt = (key: keyof Omit<PromptSettings, 'refinements'>): string =>
+    typeof candidate[key] === 'string'
+      ? candidate[key].slice(0, 12_000)
+      : DEFAULT_PROMPTS[key];
+  const refinement = (key: keyof PromptSettings['refinements']): string =>
+    typeof refinements[key] === 'string'
+      ? refinements[key].slice(0, 12_000)
+      : DEFAULT_PROMPTS.refinements[key];
+  return {
+    system: prompt('system'),
+    alternatives: prompt('alternatives'),
+    continuation: prompt('continuation'),
+    fill: prompt('fill'),
+    suggestionOutput: prompt('suggestionOutput'),
+    fillOutput: prompt('fillOutput'),
+    refinements: {
+      simpler: refinement('simpler'),
+      shorter: refinement('shorter'),
+      'more-natural': refinement('more-natural'),
+      'something-else': refinement('something-else'),
+    },
+  };
+}
+
 function defaultId(): string {
   return `action-${crypto.randomUUID()}`;
 }
@@ -269,6 +301,7 @@ export function migrateSettings(
           ? ui.showSelectionChip
           : DEFAULT_SETTINGS.ui.showSelectionChip,
     },
+    prompts: migratePrompts(root.prompts),
     actions: migrateActions(root.actions, makeId),
     documentContexts: migrateContexts(root.documentContexts),
     conversationContexts: migrateConversationContexts(

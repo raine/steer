@@ -2,7 +2,6 @@ import type { PluginSettings } from '../types';
 import type { ParsedBlank } from '../editor/blanks';
 import { MAX_FILL_LENGTH } from '../editor/blanks';
 import { buildUserPrompt } from '../prompts/builder';
-import { PROMPT_SYSTEM_MESSAGE } from '../prompts/templates';
 import type { OpenAICompatibleClient } from './client';
 import { AssistantFailure } from './errors';
 
@@ -73,14 +72,14 @@ export async function requestFills(
     )
     .join('\n');
   const prompt = buildUserPrompt({
-    action: 'Fill each named blank while preserving the surrounding scaffold.',
+    action: settings.prompts.fill,
     target: manifest,
     document,
     context,
-    output: 'fills',
+    outputInstructions: settings.prompts.fillOutput,
   });
   const content = await client.complete([
-    { role: 'system', content: PROMPT_SYSTEM_MESSAGE },
+    { role: 'system', content: settings.prompts.system },
     { role: 'user', content: prompt },
   ]);
   return parseFills(content, blanks);

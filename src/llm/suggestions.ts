@@ -1,7 +1,6 @@
 import type { PluginSettings } from '../types';
-import { SUGGEST_ALTERNATIVES_ACTION } from '../actions/builtins';
 import { buildUserPrompt, markTarget } from '../prompts/builder';
-import { PROMPT_SYSTEM_MESSAGE } from '../prompts/templates';
+import { renderSuggestionOutputInstructions } from '../prompts/templates';
 import { parseSuggestions } from './parse';
 import type { OpenAICompatibleClient } from './client';
 
@@ -19,15 +18,17 @@ export async function requestSuggestions(
   input: SuggestionInput,
 ): Promise<string[]> {
   const userPrompt = buildUserPrompt({
-    action: input.action ?? SUGGEST_ALTERNATIVES_ACTION.prompt,
+    action: input.action ?? settings.prompts.alternatives,
     target: input.selectedText,
     document: markTarget(input.before, input.selectedText, input.after),
     context: input.context ?? '',
-    output: 'suggestions',
-    suggestionCount: settings.defaults.suggestionCount,
+    outputInstructions: renderSuggestionOutputInstructions(
+      settings.prompts.suggestionOutput,
+      settings.defaults.suggestionCount,
+    ),
   });
   const content = await client.complete([
-    { role: 'system', content: PROMPT_SYSTEM_MESSAGE },
+    { role: 'system', content: settings.prompts.system },
     { role: 'user', content: userPrompt },
   ]);
   return parseSuggestions(

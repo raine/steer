@@ -55,8 +55,24 @@ export interface DocumentLlmOverride {
   reasoningEffort?: ReasoningEffort;
 }
 
+export type SuggestionRefinementId =
+  | 'simpler'
+  | 'shorter'
+  | 'more-natural'
+  | 'something-else';
+
+export interface PromptSettings {
+  system: string;
+  alternatives: string;
+  continuation: string;
+  fill: string;
+  suggestionOutput: string;
+  fillOutput: string;
+  refinements: Record<SuggestionRefinementId, string>;
+}
+
 export interface PluginSettings {
-  version: 7;
+  version: 8;
   providers: LlmProvider[];
   defaultProviderId: string;
   defaults: {
@@ -65,6 +81,7 @@ export interface PluginSettings {
   ui: {
     showSelectionChip: boolean;
   };
+  prompts: PromptSettings;
   actions: UserAction[];
   documentContexts: Record<string, string>;
   conversationContexts: Record<string, LoadedConversation>;
@@ -76,6 +93,5 @@ export interface PromptParts {
   target: string;
   document: string;
   context: string;
-  output: 'suggestions' | 'fills';
-  suggestionCount?: number;
+  outputInstructions: string;
 }

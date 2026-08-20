@@ -5,11 +5,13 @@ import {
   isReasoningEffort,
   REASONING_EFFORT_OPTIONS,
   type LlmProvider,
+  type PromptSettings,
+  type SuggestionRefinementId,
 } from './types';
 import { OpenAICompatibleClient } from './llm/client';
 import { toAssistantError } from './llm/errors';
 import { obsidianTransport } from './llm/obsidian-transport';
-import { PROMPT_SYSTEM_MESSAGE } from './prompts/templates';
+import { SUGGESTION_COUNT_TOKEN } from './prompts/templates';
 
 export class InlineWritingAssistantSettingTab extends PluginSettingTab {
   private readonly collapsedProviders = new Set<string>();
@@ -96,6 +98,8 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       text: 'Selection and fill requests send the active note and its context. Data is sent only after an explicit action. The plugin has no telemetry and does not scan the vault.',
     });
 
+    this.renderPrompts();
+
     new Setting(this.containerEl).setName('Actions').setHeading();
     this.containerEl.createEl('p', {
       cls: 'setting-item-description',
@@ -175,6 +179,93 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
         this.display();
       }),
     );
+  }
+
+  private renderPrompts(): void {
+    new Setting(this.containerEl).setName('Prompts').setHeading();
+    this.containerEl.createEl('p', {
+      cls: 'setting-item-description',
+      text: 'Instructions sent to the model. Output prompts define the JSON response contract, so changes must remain compatible with the parser.',
+    });
+    this.renderPrompt('System', 'Sent with every assistant request.', 'system');
+    this.renderPrompt(
+      'Alternatives',
+      'Base instruction for Suggest alternatives.',
+      'alternatives',
+    );
+    this.renderPrompt(
+      'Continue sentence',
+      'Instruction for suggestions at the cursor.',
+      'continuation',
+    );
+    this.renderPrompt(
+      'Fill blanks',
+      'Instruction for filling markers.',
+      'fill',
+    );
+    this.renderPrompt(
+      'Simpler',
+      'Refinement instruction for simpler alternatives.',
+      'simpler',
+      true,
+    );
+    this.renderPrompt(
+      'Shorter',
+      'Refinement instruction for shorter alternatives.',
+      'shorter',
+      true,
+    );
+    this.renderPrompt(
+      'More natural',
+      'Refinement instruction for more natural alternatives.',
+      'more-natural',
+      true,
+    );
+    this.renderPrompt(
+      'Something else',
+      'Refinement instruction for different alternatives.',
+      'something-else',
+      true,
+    );
+    this.renderPrompt(
+      'Suggestion output',
+      `JSON instructions for suggestions. ${SUGGESTION_COUNT_TOKEN} is replaced with the configured count.`,
+      'suggestionOutput',
+    );
+    this.renderPrompt(
+      'Fill output',
+      'JSON instructions for blank fills.',
+      'fillOutput',
+    );
+  }
+
+  private renderPrompt(
+    name: string,
+    description: string,
+    key: keyof Omit<PromptSettings, 'refinements'> | SuggestionRefinementId,
+    refinement = false,
+  ): void {
+    const prompts = this.plugin.settings.prompts;
+    const value = refinement
+      ? prompts.refinements[key as SuggestionRefinementId]
+      : prompts[key as keyof Omit<PromptSettings, 'refinements'>];
+    new Setting(this.containerEl)
+      .setClass('inline-writing-assistant-prompt-setting')
+      .setName(name)
+      .setDesc(description)
+      .addTextArea((text) =>
+        text.setValue(value).onChange(async (next) => {
+          if (refinement)
+            prompts.refinements[key as SuggestionRefinementId] = next.slice(
+              0,
+              12_000,
+            );
+          else
+            prompts[key as keyof Omit<PromptSettings, 'refinements'>] =
+              next.slice(0, 12_000);
+          await this.plugin.saveSettings();
+        }),
+      );
   }
 
   private renderProvider(provider: LlmProvider, index: number): void {
@@ -376,7 +467,10 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
               obsidianTransport,
             );
             await client.complete([
-              { role: 'system', content: PROMPT_SYSTEM_MESSAGE },
+              {
+                role: 'system',
+                content: this.plugin.settings.prompts.system,
+              },
               {
                 role: 'user',
                 content:

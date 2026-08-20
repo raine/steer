@@ -39,7 +39,9 @@ the same actions. **Alternatives** is always first. Drag from its selection
 toolbar button and release over **Simpler**, **Shorter**, **More natural**, or
 **Something else** to request a refinement directly. A normal click generates
 alternatives, whose results offer the same refinements. Editable custom actions
-live in settings, where they can be created, reordered, edited, and deleted.
+live in settings, where they can be created, reordered, edited, and deleted. The
+settings page also exposes the system, built-in operation, refinement, and JSON
+output prompts for editing.
 
 Place the cursor where a sentence should continue and run **Continue sentence**.
 The assistant shows several possible continuations, and choosing one inserts it

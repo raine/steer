@@ -173,6 +173,13 @@ export class AssistantController {
     action: UserAction,
     refinement?: SuggestionRefinement,
   ): Promise<void> {
+    const actionPrompt =
+      action.id === SUGGEST_ALTERNATIVES_ACTION.id
+        ? this.host.settings.prompts.alternatives
+        : action.prompt;
+    const refinementPrompt = refinement
+      ? this.host.settings.prompts.refinements[refinement.id]
+      : undefined;
     return this.runRequest(
       session,
       action,
@@ -182,9 +189,9 @@ export class AssistantController {
           selectedText: session.originalText,
           ...surrounding,
           context,
-          action: refinement
-            ? `${action.prompt}\n\nREFINEMENT\n${refinement.prompt}`
-            : action.prompt,
+          action: refinementPrompt
+            ? `${actionPrompt}\n\nREFINEMENT\n${refinementPrompt}`
+            : actionPrompt,
         });
       },
       (suggestions, hasContext) => ({

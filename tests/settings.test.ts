@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   migrateSettings,
 } from '../src/settings';
+import { DEFAULT_PROMPTS } from '../src/prompts/templates';
 import { REASONING_EFFORT_OPTIONS } from '../src/types';
 
 describe('migrateSettings', () => {
@@ -11,7 +12,7 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 7,
+      version: 8,
       providers: [
         {
           id: DEFAULT_PROVIDER.id,
@@ -25,6 +26,7 @@ describe('migrateSettings', () => {
       defaultProviderId: DEFAULT_PROVIDER.id,
       defaults: DEFAULT_SETTINGS.defaults,
       ui: DEFAULT_SETTINGS.ui,
+      prompts: DEFAULT_PROMPTS,
     });
   });
 
@@ -49,6 +51,23 @@ describe('migrateSettings', () => {
     expect(migrated.documentContexts).toEqual({ 'note.md': 'context' });
     expect(migrated.conversationContexts).toEqual({});
     expect(migrated.documentLlmOverrides).toEqual({});
+  });
+
+  it('keeps editable prompts and restores missing prompt fields', () => {
+    const migrated = migrateSettings({
+      prompts: {
+        system: 'Custom system',
+        refinements: { shorter: 'Make it tiny' },
+      },
+    });
+    expect(migrated.prompts).toEqual({
+      ...DEFAULT_PROMPTS,
+      system: 'Custom system',
+      refinements: {
+        ...DEFAULT_PROMPTS.refinements,
+        shorter: 'Make it tiny',
+      },
+    });
   });
 
   it('accepts every declared effort value and discards invalid ones', () => {

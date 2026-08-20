@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { ChatMessage, OpenAICompatibleClient } from '../src/llm/client';
+import { requestSuggestions } from '../src/llm/suggestions';
 import { buildUserPrompt, markTarget } from '../src/prompts/builder';
+import { DEFAULT_SETTINGS } from '../src/settings';
 
 describe('prompt builder', () => {
   it('keeps sections ordered and output instructions last', () => {
@@ -8,8 +11,7 @@ describe('prompt builder', () => {
       target: 'target',
       document: markTarget('before ', 'target', ' after'),
       context: '',
-      output: 'suggestions',
-      suggestionCount: 2,
+      outputInstructions: 'Return JSON only.',
     });
     const headings = [
       'ACTION',
@@ -28,8 +30,40 @@ describe('prompt builder', () => {
     expect(prompt).toContain(
       '<writing-assistant-target>target</writing-assistant-target>',
     );
-    expect(
-      prompt.endsWith('Do not include commentary or markdown fences.'),
-    ).toBe(true);
+    expect(prompt.endsWith('Return JSON only.')).toBe(true);
+  });
+
+  it('uses configured system, action, and output prompts', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    settings.prompts.system = 'Custom system';
+    settings.prompts.alternatives = 'Custom alternatives';
+    settings.prompts.suggestionOutput =
+      'Return {{suggestionCount}} custom options.';
+    settings.defaults.suggestionCount = 2;
+    const complete = vi.fn((_messages: readonly ChatMessage[]) =>
+      Promise.resolve('{"suggestions":["first","second"]}'),
+    );
+
+    await requestSuggestions(
+      { complete } as unknown as OpenAICompatibleClient,
+      settings,
+      {
+        selectedText: 'target',
+        before: 'before ',
+        after: ' after',
+      },
+    );
+
+    const messages = complete.mock.calls[0]?.[0];
+    expect(messages?.[0]).toEqual({
+      role: 'system',
+      content: 'Custom system',
+    });
+    expect(messages?.[1]?.content).toContain(
+      'ACTION\nCustom alternatives\n\nTARGET',
+    );
+    expect(messages?.[1]?.content).toContain(
+      'OUTPUT INSTRUCTIONS\nReturn 2 custom options.',
+    );
   });
 });

@@ -33,9 +33,24 @@
   font-weight: var(--font-semibold);
 }
 
-.inline-writing-assistant-action-setting {
+.inline-writing-assistant-action-setting,
+.inline-writing-assistant-prompt-setting {
   align-items: flex-start;
   box-sizing: border-box;
+}
+
+.inline-writing-assistant-prompt-setting {
+  flex-direction: column;
+}
+
+.inline-writing-assistant-prompt-setting .setting-item-control,
+.inline-writing-assistant-prompt-setting textarea {
+  width: 100%;
+}
+
+.inline-writing-assistant-prompt-setting textarea {
+  min-height: 6rem;
+  resize: vertical;
 }
 
 .inline-writing-assistant-action-setting .setting-item-info {
