@@ -5,6 +5,18 @@ AI writing assistance you direct from the Obsidian editor.
 Select a passage, leave a blank, or continue a sentence. Steer runs only when
 you ask, shows you the result, and never changes your note until you accept it.
 
+## Features
+
+- Rewrite selected text with built-in or custom actions.
+- Generate alternatives and refine them by tone, length, or instruction.
+- Apply free-text instructions to selections or complete notes.
+- Continue a sentence from the cursor.
+- Fill `???` and `{{described blanks}}` from surrounding context.
+- Add context and model settings to individual notes.
+- Connect multiple OpenAI-compatible providers, including local endpoints.
+- Hand writing tasks from Claude Code or Pi into Obsidian.
+- Preview every change before it reaches the note.
+
 Requires Obsidian 1.12.2 or later.
 
 ## Connect a model
