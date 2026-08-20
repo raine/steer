@@ -93,8 +93,6 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
           }),
       );
 
-    this.renderDebugLog();
-
     this.containerEl.createEl('p', {
       cls: 'inline-writing-assistant-settings-disclosure',
       text: 'Selection and fill requests send the active note and its context. Data is sent only after an explicit action. The plugin has no telemetry and does not scan the vault.',
@@ -181,6 +179,8 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
         this.display();
       }),
     );
+
+    this.renderDebugLog();
   }
 
   private renderDebugLog(): void {
