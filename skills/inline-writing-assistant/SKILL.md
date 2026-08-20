@@ -39,8 +39,17 @@ containing:
 - Include at least one of `content` or `context`.
 - For an existing note, omit `content`. The command never overwrites a note.
 - An empty `context` clears context from an existing note.
-- Keep durable facts and writing guidance in `context`. Exclude secrets and
-  irrelevant tool output.
+- Build `context` as a comprehensive, self-contained briefing. Include the
+  relevant facts, decisions, rationale, implementation details, tradeoffs,
+  current status, unresolved questions, audience information, terminology,
+  useful links, and important wording from the discussion.
+- When the user supplies a writing request, prioritize the information needed to
+  fulfill it. When no writing request is supplied, preserve broad context so the
+  user can write any reasonable follow-up message without returning to the
+  original conversation.
+- Synthesize the discussion instead of copying a raw transcript. Exclude
+  thinking traces, repetitive exchanges, secrets, irrelevant tool output, and
+  details that cannot affect the writing.
 
 A safe shell pattern is:
 
