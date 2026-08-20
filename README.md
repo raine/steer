@@ -43,6 +43,13 @@ live in settings, where they can be created, reordered, edited, and deleted. The
 settings page also exposes the system, built-in operation, refinement, and JSON
 output prompts for editing.
 
+Choose **Custom** from the selection toolbar to describe a change in free text.
+The **Custom instruction** command and a user-assigned hotkey provide the same
+flow. A selection targets only that text; without a selection, the operation
+targets the full Markdown body and excludes YAML frontmatter from the request.
+Selection results use the alternatives chooser. Full-document results show line
+diffs and require **Apply** on the chosen option.
+
 Place the cursor where a sentence should continue and run **Continue sentence**.
 The assistant shows several possible continuations, and choosing one inserts it
 at the cursor. Assign any preferred hotkey to this command in Obsidian's Hotkeys
@@ -92,6 +99,7 @@ Commands use these stable IDs:
 - `open-assistant`: open the shared action chooser for selected text
 - `suggest-alternatives`: request alternatives directly
 - `run-action`: open the shared action chooser
+- `custom-instruction`: follow a free-text instruction for the selection or note
 - `continue-sentence`: suggest text to insert at the cursor
 - `fill-blanks`: fill valid markers in the active Markdown note
 - `open-document-context`: open Writing assistant for the active note

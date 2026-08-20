@@ -299,6 +299,12 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
     );
     this.renderPrompt(
       operations,
+      'Custom instruction',
+      'Combines with free-text instructions for selections or full documents.',
+      'custom',
+    );
+    this.renderPrompt(
+      operations,
       'Fill blanks',
       'Generates replacements for blank markers.',
       'fill',

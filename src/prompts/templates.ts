@@ -12,6 +12,8 @@ export const DEFAULT_PROMPTS: PromptSettings = {
     'Return only the text to insert, not the existing sentence or document.',
     "Offer distinct continuations that fit the writer's tone and context.",
   ].join(' '),
+  custom:
+    'Follow the user instruction to rewrite the marked target. Return complete replacement text for the target, not commentary about the change.',
   fill: 'Fill each named blank while preserving the surrounding scaffold.',
   suggestionOutput: [
     'Return JSON with exactly this shape: {"suggestions":["alternative 1"]}.',

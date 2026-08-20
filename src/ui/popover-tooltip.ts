@@ -1,6 +1,6 @@
 import type { EditorView, Rect, TooltipView } from '@codemirror/view';
 import { setIcon } from 'obsidian';
-import { SUGGESTION_REFINEMENTS } from '../actions/builtins';
+import { CUSTOM_ACTION_ID, SUGGESTION_REFINEMENTS } from '../actions/builtins';
 import type { SuggestionRefinement } from '../actions/builtins';
 import type { SelectionSession } from '../editor/selection';
 import type { UserAction } from '../types';
@@ -12,6 +12,7 @@ type DialogState = Exclude<PopoverState, { type: 'closed' | 'chip' }>;
 export interface TooltipHost {
   getState(): PopoverState;
   openChip(): void;
+  openCustom(session: SelectionSession, instruction?: string): void;
   runAction(
     session: SelectionSession,
     action: UserAction,
@@ -82,9 +83,17 @@ export function createAssistantTooltip(
           setIcon(button.createSpan(), 'sparkles');
           button.createSpan({ text: label });
         }
-        if (index === 0)
+        if (index === 0) {
           addAlternativeDragGesture(button, body, state.session, action, host);
-        else
+          const custom = toolbar.createEl('button', {
+            cls: 'inline-writing-assistant-toolbar-action',
+            text: 'Custom',
+            attr: { type: 'button', title: 'Custom instruction' },
+          });
+          custom.addEventListener('click', () =>
+            host.openCustom(state.session),
+          );
+        } else
           button.addEventListener('click', () =>
             host.runAction(state.session, action),
           );
@@ -290,9 +299,12 @@ function statusMessage(state: PopoverState): string {
       ? 'Preparing blank fills...'
       : state.action === 'continue'
         ? 'Generating continuations...'
-        : state.refinement
-          ? `Generating ${state.refinement.name.toLowerCase()} alternatives...`
-          : 'Generating suggestions...';
+        : typeof state.action !== 'string' &&
+            state.action.id === CUSTOM_ACTION_ID
+          ? 'Applying custom instruction...'
+          : state.refinement
+            ? `Generating ${state.refinement.name.toLowerCase()} alternatives...`
+            : 'Generating suggestions...';
   if (state.type === 'error') return state.error.message;
   return '';
 }

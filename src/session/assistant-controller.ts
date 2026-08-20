@@ -3,7 +3,10 @@ import type { App, Editor } from 'obsidian';
 import type { EditorView } from '@codemirror/view';
 import type { Extension } from '@codemirror/state';
 import { listActions } from '../actions/registry';
-import { SUGGEST_ALTERNATIVES_ACTION } from '../actions/builtins';
+import {
+  CUSTOM_ACTION_ID,
+  SUGGEST_ALTERNATIVES_ACTION,
+} from '../actions/builtins';
 import type { SuggestionRefinement } from '../actions/builtins';
 import type { DocumentContextStore } from '../context/store';
 import type { DebugLogStore } from '../debug/log-store';
@@ -13,6 +16,7 @@ import {
   parseBlanks,
   type FillSession,
 } from '../editor/blanks';
+import { captureDocumentBody } from '../editor/document-body';
 import {
   applySelectionReplacement,
   captureCursor,
@@ -49,6 +53,10 @@ export class AssistantController {
       {
         selectionStable: (view) => this.selectionStable(view),
         openChip: (view) => this.openChip(view),
+        openCustom: (session, instruction) =>
+          this.openCustom(session, instruction),
+        submitCustom: (session, instruction) =>
+          void this.runCustom(session, instruction),
         runAction: (session, action, refinement) =>
           void this.runAction(session, action, refinement),
         runFill: (session) => void this.runFill(session),
@@ -114,6 +122,17 @@ export class AssistantController {
     }
   }
 
+  custom(editor: Editor, filePath: string): void {
+    try {
+      const session = editor.somethingSelected()
+        ? captureSelection(editor, filePath, this.requests.next())
+        : captureDocumentBody(editor, filePath, this.requests.next());
+      this.openCustom(session);
+    } catch (error) {
+      new Notice(toAssistantError(error).message);
+    }
+  }
+
   continueSentence(editor: Editor, filePath: string): void {
     void this.runContinuation(
       captureCursor(editor, filePath, this.requests.next()),
@@ -172,6 +191,61 @@ export class AssistantController {
       canFill: this.hasBlanks(session.editor),
     };
     if (!this.popover.showForSession(state)) this.editorUnavailable();
+  }
+
+  private openCustom(session: SelectionSession, instruction = ''): void {
+    const state: PopoverState = {
+      type: 'custom-input',
+      session,
+      instruction,
+      hasContext: Boolean(this.contexts.get(session.filePath)),
+    };
+    if (!this.popover.showForSession(state)) this.editorUnavailable();
+  }
+
+  private runCustom(
+    session: SelectionSession,
+    instruction: string,
+  ): Promise<void> {
+    const action: UserAction = {
+      id: CUSTOM_ACTION_ID,
+      name: 'Custom',
+      prompt: instruction,
+    };
+    return this.runRequest(
+      session,
+      action,
+      (client, context) => {
+        const documentTarget = session.purpose === 'custom-document';
+        const surrounding = documentTarget
+          ? { before: '', after: '' }
+          : getSelectionSurrounding(session.editor, session);
+        return requestSuggestions(client, this.host.settings, {
+          selectedText: session.originalText,
+          ...surrounding,
+          context,
+          action: `${this.host.settings.prompts.custom}\n\nUSER INSTRUCTION\n${instruction}`,
+          preserveWhitespace: documentTarget,
+        });
+      },
+      (suggestions, hasContext) =>
+        session.purpose === 'custom-document'
+          ? {
+              type: 'document-results',
+              session,
+              action,
+              suggestions,
+              hasContext,
+            }
+          : {
+              type: 'results',
+              session,
+              action,
+              suggestions,
+              highlighted: -1,
+              hasContext,
+            },
+    );
   }
 
   private runAction(
@@ -341,6 +415,11 @@ export class AssistantController {
     if (state.action === 'fill') void this.runFill(state.session);
     else if (state.action === 'continue')
       void this.runContinuation(state.session as SelectionSession);
+    else if (state.action.id === CUSTOM_ACTION_ID)
+      void this.runCustom(
+        state.session as SelectionSession,
+        state.action.prompt,
+      );
     else
       void this.runAction(
         state.session as SelectionSession,

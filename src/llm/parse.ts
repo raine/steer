@@ -53,6 +53,7 @@ export function parseSuggestions(
   content: string,
   original: string,
   limit: number,
+  preserveWhitespace = false,
 ): string[] {
   const candidates = suggestionCandidates(content);
   if (!candidates) {
@@ -66,8 +67,8 @@ export function parseSuggestions(
   const normalized: string[] = [];
   for (const candidate of candidates) {
     if (typeof candidate !== 'string') continue;
-    const value = candidate.trim();
-    if (!value || value === original || seen.has(value)) continue;
+    const value = preserveWhitespace ? candidate : candidate.trim();
+    if (!value.trim() || value === original || seen.has(value)) continue;
     seen.add(value);
     normalized.push(value);
     if (normalized.length >= limit) break;

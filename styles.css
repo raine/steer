@@ -387,6 +387,61 @@
   justify-content: center;
 }
 
+.inline-writing-assistant-custom-scope {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  margin-block-end: var(--size-4-2);
+}
+
+.inline-writing-assistant-custom-input {
+  box-sizing: border-box;
+  display: block;
+  margin-block-end: var(--size-4-3);
+  min-height: 6rem;
+  resize: vertical;
+  width: 100%;
+}
+
+.inline-writing-assistant-document-option {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  margin-block-end: var(--size-4-3);
+  overflow: hidden;
+}
+
+.inline-writing-assistant-document-option-heading {
+  align-items: center;
+  background: var(--background-secondary);
+  display: flex;
+  justify-content: space-between;
+  padding: var(--size-2-2) var(--size-4-3);
+}
+
+.inline-writing-assistant-document-diff {
+  font-family: var(--font-monospace);
+  font-size: var(--font-smaller);
+  max-height: 14rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.inline-writing-assistant-document-diff > div {
+  min-height: 1.4em;
+  padding-inline: var(--size-4-2);
+}
+
+.inline-writing-assistant-document-diff .is-added {
+  background: rgba(var(--color-green-rgb), 0.15);
+}
+
+.inline-writing-assistant-document-diff .is-removed {
+  background: rgba(var(--color-red-rgb), 0.15);
+}
+
+.inline-writing-assistant-document-diff .is-same {
+  color: var(--text-muted);
+}
+
 .inline-writing-assistant-loading {
   align-items: center;
   color: var(--text-muted);

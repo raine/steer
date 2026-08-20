@@ -9,7 +9,7 @@ export interface SelectionSession {
   to: EditorPosition;
   originalText: string;
   document: string;
-  purpose?: 'continuation';
+  purpose?: 'continuation' | 'custom-document';
 }
 
 export interface SelectionEnvironment {

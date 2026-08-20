@@ -1,6 +1,8 @@
 import { DEFAULT_PROMPTS } from '../prompts/templates';
 import type { SuggestionRefinementId, UserAction } from '../types';
 
+export const CUSTOM_ACTION_ID = 'builtin-custom';
+
 export const SUGGEST_ALTERNATIVES_ACTION = {
   id: 'builtin-suggest-alternatives',
   name: 'Suggest alternatives',

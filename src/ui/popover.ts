@@ -33,6 +33,12 @@ export type PopoverState =
       canFill: boolean;
     }
   | {
+      type: 'custom-input';
+      session: SelectionSession;
+      instruction: string;
+      hasContext: boolean;
+    }
+  | {
       type: 'loading';
       session: SelectionSession | FillSession;
       action: UserAction | 'fill' | 'continue';
@@ -47,6 +53,13 @@ export type PopoverState =
       refinement?: SuggestionRefinement;
       suggestions: readonly string[];
       highlighted: number;
+      hasContext: boolean;
+    }
+  | {
+      type: 'document-results';
+      session: SelectionSession;
+      action: UserAction;
+      suggestions: readonly string[];
       hasContext: boolean;
     }
   | {
@@ -67,6 +80,8 @@ export type PopoverState =
 export interface PopoverCallbacks {
   selectionStable(view: EditorView): void;
   openChip(view: EditorView): void;
+  openCustom(session: SelectionSession, instruction?: string): void;
+  submitCustom(session: SelectionSession, instruction: string): void;
   runAction(
     session: SelectionSession,
     action: UserAction,
@@ -300,6 +315,8 @@ export class AssistantPopover {
     return createAssistantTooltip(view, {
       getState: () => this.stateFor(view),
       openChip: () => this.callbacks.openChip(view),
+      openCustom: (session, instruction) =>
+        this.callbacks.openCustom(session, instruction),
       runAction: (session, action, refinement) =>
         this.callbacks.runAction(session, action, refinement),
       runFill: (session) => this.callbacks.runFill(session),

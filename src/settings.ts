@@ -13,7 +13,7 @@ import {
   type UserAction,
 } from './types';
 
-export const SETTINGS_VERSION = 10 as const;
+export const SETTINGS_VERSION = 11 as const;
 export const DEFAULT_PROVIDER_ID = 'default-provider';
 export const MIN_SUGGESTION_COUNT = 1;
 export const MAX_SUGGESTION_COUNT = 5;
@@ -194,6 +194,7 @@ function migratePrompts(value: unknown): PromptSettings {
     system: prompt('system'),
     alternatives: prompt('alternatives'),
     continuation: prompt('continuation'),
+    custom: prompt('custom'),
     fill: prompt('fill'),
     suggestionOutput: prompt('suggestionOutput'),
     fillOutput: prompt('fillOutput'),

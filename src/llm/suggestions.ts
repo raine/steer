@@ -10,6 +10,7 @@ export interface SuggestionInput {
   after: string;
   context?: string;
   action?: string;
+  preserveWhitespace?: boolean;
 }
 
 export async function requestSuggestions(
@@ -35,5 +36,6 @@ export async function requestSuggestions(
     content,
     input.selectedText,
     settings.defaults.suggestionCount,
+    input.preserveWhitespace,
   );
 }

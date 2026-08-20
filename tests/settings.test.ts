@@ -12,7 +12,7 @@ describe('migrateSettings', () => {
     expect(
       migrateSettings({ llm: { model: 'local' } }, () => 'id'),
     ).toMatchObject({
-      version: 10,
+      version: 11,
       providers: [
         {
           id: DEFAULT_PROVIDER.id,

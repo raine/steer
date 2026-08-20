@@ -32,6 +32,17 @@ describe('parseSuggestions', () => {
     },
   );
 
+  it('preserves document whitespace when requested', () => {
+    expect(
+      parseSuggestions(
+        '{"suggestions":["  document\\n"]}',
+        'original',
+        1,
+        true,
+      ),
+    ).toEqual(['  document\n']);
+  });
+
   it('rejects empty normalized results', () => {
     expect(() =>
       parseSuggestions('{"suggestions":["", "same"]}', 'same', 3),

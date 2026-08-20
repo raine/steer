@@ -65,6 +65,7 @@ export interface PromptSettings {
   system: string;
   alternatives: string;
   continuation: string;
+  custom: string;
   fill: string;
   suggestionOutput: string;
   fillOutput: string;
@@ -72,7 +73,7 @@ export interface PromptSettings {
 }
 
 export interface PluginSettings {
-  version: 10;
+  version: 11;
   providers: LlmProvider[];
   defaultProviderId: string;
   defaults: {

@@ -119,6 +119,15 @@ export class AssistantRuntime {
         this.selectionCommand(checking, editor, view, false),
     });
     this.plugin.addCommand({
+      id: 'custom-instruction',
+      name: 'Custom instruction',
+      editorCheckCallback: (checking, editor, view) => {
+        if (!view.file) return false;
+        if (!checking) this.assistant.custom(editor, view.file.path);
+        return true;
+      },
+    });
+    this.plugin.addCommand({
       id: 'continue-sentence',
       name: 'Continue sentence',
       editorCheckCallback: (checking, editor, view) => {
@@ -182,6 +191,12 @@ export class AssistantRuntime {
           ),
       );
     }
+    menu.addItem((item) =>
+      item
+        .setTitle('Custom instruction')
+        .setIcon('message-square-text')
+        .onClick(() => this.assistant.custom(editor, info.file?.path ?? '')),
+    );
     if (!editor.somethingSelected())
       menu.addItem((item) =>
         item

@@ -1,7 +1,9 @@
 import {
+  CUSTOM_ACTION_ID,
   SUGGEST_ALTERNATIVES_ACTION,
   SUGGESTION_REFINEMENTS,
 } from '../actions/builtins';
+import { lineDiff } from '../editor/line-diff';
 import type { PopoverCallbacks, PopoverState } from './popover';
 
 type DialogState = Exclude<PopoverState, { type: 'closed' | 'chip' }>;
@@ -43,6 +45,43 @@ export class PopoverContent {
         );
       return;
     }
+    if (state.type === 'custom-input') {
+      dom.createEl('div', {
+        cls: 'inline-writing-assistant-title',
+        text: 'Custom instruction',
+      });
+      dom.createEl('div', {
+        cls: 'inline-writing-assistant-custom-scope',
+        text:
+          state.session.purpose === 'custom-document'
+            ? 'Editing full document'
+            : 'Editing selected text',
+      });
+      const textarea = dom.createEl('textarea', {
+        cls: 'inline-writing-assistant-custom-input',
+        attr: {
+          placeholder: 'Describe the change you want...',
+          'aria-label': 'Custom writing instruction',
+        },
+      });
+      textarea.value = state.instruction;
+      const submit = dom.createEl('button', {
+        cls: 'mod-cta',
+        text: 'Generate',
+        attr: { type: 'button' },
+      });
+      submit.disabled = !state.instruction.trim();
+      textarea.addEventListener('input', () => {
+        submit.disabled = !textarea.value.trim();
+      });
+      submit.addEventListener('click', () => {
+        const instruction = textarea.value.trim();
+        if (instruction)
+          this.callbacks.submitCustom(state.session, instruction);
+      });
+      queueMicrotask(() => textarea.focus());
+      return;
+    }
     if (state.type === 'loading') {
       const loading = dom.createDiv({
         cls: 'inline-writing-assistant-loading',
@@ -57,9 +96,12 @@ export class PopoverContent {
             ? 'Preparing blank fills...'
             : state.action === 'continue'
               ? 'Generating continuations...'
-              : state.refinement
-                ? `Generating ${state.refinement.name.toLowerCase()} alternatives...`
-                : 'Generating suggestions...',
+              : typeof state.action !== 'string' &&
+                  state.action.id === CUSTOM_ACTION_ID
+                ? 'Applying custom instruction...'
+                : state.refinement
+                  ? `Generating ${state.refinement.name.toLowerCase()} alternatives...`
+                  : 'Generating suggestions...',
       });
       return;
     }
@@ -71,6 +113,52 @@ export class PopoverContent {
       dom
         .createEl('button', { text: 'Retry', attr: { type: 'button' } })
         .addEventListener('click', () => this.callbacks.retry(state));
+      const customAction =
+        typeof state.action !== 'string' && state.action.id === CUSTOM_ACTION_ID
+          ? state.action
+          : undefined;
+      const selectionSession =
+        'from' in state.session ? state.session : undefined;
+      if (customAction && selectionSession)
+        dom
+          .createEl('button', {
+            text: 'Edit instruction',
+            attr: { type: 'button' },
+          })
+          .addEventListener('click', () =>
+            this.callbacks.openCustom(selectionSession, customAction.prompt),
+          );
+      return;
+    }
+    if (state.type === 'document-results') {
+      dom.createEl('div', {
+        cls: 'inline-writing-assistant-title',
+        text: 'Document suggestions',
+      });
+      state.suggestions.forEach((suggestion, index) => {
+        const option = dom.createEl('section', {
+          cls: 'inline-writing-assistant-document-option',
+        });
+        const heading = option.createDiv({
+          cls: 'inline-writing-assistant-document-option-heading',
+        });
+        heading.createEl('strong', { text: `Option ${index + 1}` });
+        const apply = heading.createEl('button', {
+          text: 'Apply',
+          attr: { type: 'button' },
+        });
+        apply.addEventListener('click', () =>
+          this.callbacks.acceptSuggestion(state.session, suggestion),
+        );
+        const diff = option.createDiv({
+          cls: 'inline-writing-assistant-document-diff',
+        });
+        for (const line of lineDiff(state.session.originalText, suggestion))
+          diff.createEl('div', {
+            cls: `is-${line.type}`,
+            text: `${line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' '} ${line.text}`,
+          });
+      });
       return;
     }
     if (state.type === 'results') {
@@ -79,7 +167,10 @@ export class PopoverContent {
         text:
           state.session.purpose === 'continuation'
             ? 'Continue sentence'
-            : 'Alternatives',
+            : typeof state.action !== 'string' &&
+                state.action.id === CUSTOM_ACTION_ID
+              ? 'Custom suggestions'
+              : 'Alternatives',
       });
       const resultAction =
         typeof state.action === 'string' ? undefined : state.action;
@@ -154,6 +245,30 @@ export class PopoverContent {
     }
     if (event.key === 'Tab') {
       this.trapFocus(event, dom);
+      return;
+    }
+    if (
+      state.type === 'custom-input' &&
+      event.key === 'Enter' &&
+      (event.metaKey || event.ctrlKey)
+    ) {
+      const instruction = dom
+        .querySelector<HTMLTextAreaElement>(
+          '.inline-writing-assistant-custom-input',
+        )
+        ?.value.trim();
+      if (instruction) {
+        event.preventDefault();
+        this.callbacks.submitCustom(state.session, instruction);
+      }
+      return;
+    }
+    if (state.type === 'document-results' && /^[1-9]$/.test(event.key)) {
+      const suggestion = state.suggestions[Number(event.key) - 1];
+      if (suggestion !== undefined) {
+        event.preventDefault();
+        this.callbacks.acceptSuggestion(state.session, suggestion);
+      }
       return;
     }
     if (
