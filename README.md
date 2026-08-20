@@ -35,6 +35,19 @@ bundle a model or provider.
 The default provider uses `http://127.0.0.1:1234` with `/v1/chat/completions`.
 The model field starts empty because available model IDs depend on the server.
 
+For example, [claude-code-proxy](https://github.com/raine/claude-code-proxy)
+lets you use Codex models through a ChatGPT Plus or Pro subscription instead of
+an OpenAI API key:
+
+```sh
+claude-code-proxy codex auth login
+CCP_CODEX_RESPONSES_API=1 claude-code-proxy serve
+```
+
+Configure Steer with `http://127.0.0.1:18765`, `/v1/chat/completions`, and a
+model listed by `claude-code-proxy models`. Requests consume your subscription
+quota, and available models depend on your account.
+
 You can add named providers and choose a global default. Individual notes can
 override the provider, model, and reasoning effort from the Steer view.
 
