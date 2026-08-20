@@ -346,7 +346,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
       'is-collapsed',
       this.collapsedProviders.has(provider.id),
     );
-    new Setting(container)
+    const heading = new Setting(container)
       .setClass('inline-writing-assistant-provider-heading')
       .setName(provider.name || 'Untitled provider')
       .addExtraButton((button) => {
@@ -408,6 +408,7 @@ export class InlineWritingAssistantSettingTab extends PluginSettingTab {
     new Setting(body).setName('Name').addText((text) =>
       text.setValue(provider.name).onChange(async (value) => {
         provider.name = value.trim();
+        heading.setName(provider.name || 'Untitled provider');
         await this.plugin.saveSettings();
       }),
     );
