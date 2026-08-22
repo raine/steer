@@ -9,10 +9,10 @@ get ideas, explore different directions, or polish what you already have.
 Select a passage, leave a blank, or continue a sentence. Suggestions appear as
 previews you can accept or dismiss.
 
-<a href="meta/steer-light-20260822131023.webp">
+<a href="meta/steer-light-20260822132455.webp">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="meta/steer-dark-20260822131023.webp">
-    <img alt="Steer suggesting alternatives for selected text in Obsidian" src="meta/steer-light-20260822131023.webp">
+    <img alt="Steer suggesting alternatives for selected text in Obsidian" src="meta/steer-light-20260822132455.webp">
   </picture>
 </a>
 
