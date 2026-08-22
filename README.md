@@ -3,7 +3,8 @@
 AI writing assistance you direct from the Obsidian editor.
 
 The point is not to have AI write everything for you. With Steer, you decide
-where you need help, what to ask for, and what goes into your note.
+where you need help, what to ask for, and what goes into your note. Use it to
+get ideas, explore different directions, or polish what you already have.
 
 Select a passage, leave a blank, or continue a sentence. Suggestions appear as
 previews you can accept or dismiss.
