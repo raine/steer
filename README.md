@@ -8,10 +8,12 @@ where you need help, what to ask for, and what goes into your note.
 Select a passage, leave a blank, or continue a sentence. Suggestions appear as
 previews you can accept or dismiss.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="meta/steer-dark-20260822130554.webp">
-  <img alt="Steer suggesting alternatives for selected text in Obsidian" src="meta/steer-light-20260822130203.webp">
-</picture>
+<a href="meta/steer-light-20260822130203.webp">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="meta/steer-dark-20260822130554.webp">
+    <img alt="Steer suggesting alternatives for selected text in Obsidian" src="meta/steer-light-20260822130203.webp">
+  </picture>
+</a>
 
 ## Features
 
