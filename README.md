@@ -32,6 +32,18 @@ previews you can accept or dismiss.
 
 Requires Obsidian 1.12.2 or later.
 
+## Install with BRAT
+
+1. Install and enable [BRAT](https://obsidian.md/plugins?id=obsidian42-brat)
+   from Obsidian's Community plugins.
+2. Open **Settings → BRAT** and select **Add beta plugin**.
+3. Enter `https://github.com/raine/steer` and select **Add plugin**.
+4. Open **Settings → Community plugins** and enable **Steer**.
+
+After installing BRAT, you can also
+[open Steer directly in BRAT](obsidian://brat?plugin=https%3A%2F%2Fgithub.com%2Fraine%2Fsteer).
+BRAT installs updates from the latest GitHub release.
+
 ## Connect a model
 
 Steer works with any OpenAI-compatible chat completions server. It does not
