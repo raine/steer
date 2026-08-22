@@ -8,7 +8,7 @@ where you need help, what to ask for, and what goes into your note.
 Select a passage, leave a blank, or continue a sentence. Suggestions appear as
 previews you can accept or dismiss.
 
-![Steer suggesting alternatives for selected text in Obsidian](meta/steer.webp)
+![Steer suggesting alternatives for selected text in Obsidian](meta/steer-20260822130203.webp)
 
 ## Features
 
