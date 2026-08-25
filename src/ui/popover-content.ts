@@ -211,6 +211,14 @@ export class PopoverContent {
           String(index + 1),
         ),
       );
+      if (state.streaming) {
+        const loading = dom.createDiv({ cls: 'steer-loading' });
+        loading.createSpan({
+          cls: 'steer-spinner',
+          attr: { 'aria-hidden': 'true' },
+        });
+        loading.createSpan({ text: 'Generating more continuations...' });
+      }
       return;
     }
     dom.createEl('div', {

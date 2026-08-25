@@ -1,7 +1,7 @@
 import type { PluginSettings } from '../types';
 import { buildUserPrompt, markTarget } from '../prompts/builder';
 import { renderSuggestionOutputInstructions } from '../prompts/templates';
-import { parseSuggestions } from './parse';
+import { parseStreamingSuggestions, parseSuggestions } from './parse';
 import type { OpenAICompatibleClient } from './client';
 
 export interface SuggestionInput {
@@ -17,6 +17,7 @@ export async function requestSuggestions(
   client: OpenAICompatibleClient,
   settings: PluginSettings,
   input: SuggestionInput,
+  onUpdate?: (suggestions: readonly string[]) => void,
 ): Promise<string[]> {
   const userPrompt = buildUserPrompt({
     action: input.action ?? settings.prompts.alternatives,
@@ -28,10 +29,20 @@ export async function requestSuggestions(
       settings.defaults.suggestionCount,
     ),
   });
-  const content = await client.complete([
-    { role: 'system', content: settings.prompts.system },
-    { role: 'user', content: userPrompt },
-  ]);
+  const messages = [
+    { role: 'system' as const, content: settings.prompts.system },
+    { role: 'user' as const, content: userPrompt },
+  ];
+  const content = onUpdate
+    ? await client.completeStreaming(messages, (partialContent) => {
+        const suggestions = parseStreamingSuggestions(
+          partialContent,
+          settings.defaults.suggestionCount,
+          input.preserveWhitespace,
+        );
+        if (suggestions.length > 0) onUpdate(suggestions);
+      })
+    : await client.complete(messages);
   return parseSuggestions(
     content,
     input.selectedText,

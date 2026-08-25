@@ -9,18 +9,26 @@ export async function requestContinuations(
   settings: PluginSettings,
   session: SelectionSession,
   context?: string,
+  onUpdate?: (suggestions: readonly string[]) => void,
 ): Promise<string[]> {
   const surrounding = getSelectionSurrounding(session.editor, session);
-  const suggestions = await requestSuggestions(client, settings, {
-    selectedText: '',
-    ...surrounding,
-    context,
-    action: settings.prompts.continuation,
-  });
   const previous = surrounding.before.at(-1) ?? '';
-  return suggestions.map((suggestion) =>
-    needsLeadingSpace(previous, suggestion) ? ` ${suggestion}` : suggestion,
+  const normalize = (suggestions: readonly string[]): string[] =>
+    suggestions.map((suggestion) =>
+      needsLeadingSpace(previous, suggestion) ? ` ${suggestion}` : suggestion,
+    );
+  const suggestions = await requestSuggestions(
+    client,
+    settings,
+    {
+      selectedText: '',
+      ...surrounding,
+      context,
+      action: settings.prompts.continuation,
+    },
+    onUpdate ? (partial) => onUpdate(normalize(partial)) : undefined,
   );
+  return normalize(suggestions);
 }
 
 export function needsLeadingSpace(

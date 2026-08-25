@@ -58,6 +58,11 @@ export class DebugLogView extends ItemView {
       cls: 'steer-debug-summary',
       text: entrySummary(entry),
     });
+    if (entry.stream)
+      content.createEl('p', {
+        cls: 'steer-debug-summary',
+        text: streamSummary(entry.stream),
+      });
     for (const message of entry.messages) {
       content.createEl('h3', {
         text: message.role === 'system' ? 'System prompt' : 'User prompt',
@@ -81,4 +86,12 @@ function entrySummary(entry: LlmDebugEntry): string {
   const time = new Date(entry.startedAt).toLocaleString();
   const status = entry.error ? 'Failed' : 'Succeeded';
   return `${time} · ${entry.provider} · ${entry.model} · ${status} in ${Math.round(entry.durationMs)} ms`;
+}
+
+function streamSummary(stream: NonNullable<LlmDebugEntry['stream']>): string {
+  const timing =
+    stream.firstContentMs === undefined
+      ? 'no content received'
+      : `first content in ${Math.round(stream.firstContentMs)} ms, last content in ${Math.round(stream.lastContentMs ?? stream.firstContentMs)} ms`;
+  return `Stream · ${stream.chunks} HTTP chunks · ${stream.contentUpdates} content updates · ${timing}`;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AssistantFailure } from '../src/llm/errors';
-import { parseSuggestions } from '../src/llm/parse';
+import { parseStreamingSuggestions, parseSuggestions } from '../src/llm/parse';
 
 describe('parseSuggestions', () => {
   it.each([
@@ -47,5 +47,29 @@ describe('parseSuggestions', () => {
     expect(() =>
       parseSuggestions('{"suggestions":["", "same"]}', 'same', 3),
     ).toThrowError('The model returned no usable suggestions.');
+  });
+});
+
+describe('parseStreamingSuggestions', () => {
+  it('returns completed options and the option being generated', () => {
+    expect(
+      parseStreamingSuggestions(
+        '{"suggestions":["first option","second opt',
+        3,
+      ),
+    ).toEqual(['first option', 'second opt']);
+  });
+
+  it('decodes escapes only after their complete sequence arrives', () => {
+    expect(
+      parseStreamingSuggestions('{"suggestions":["line\\nnext \\u20', 3),
+    ).toEqual(['line\nnext ']);
+    expect(
+      parseStreamingSuggestions('{"suggestions":["line\\nnext \\u2014', 3),
+    ).toEqual(['line\nnext —']);
+  });
+
+  it('waits for a non-whitespace token before showing an option', () => {
+    expect(parseStreamingSuggestions('{"suggestions":["   ', 3)).toEqual([]);
   });
 });

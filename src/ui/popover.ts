@@ -54,6 +54,7 @@ export type PopoverState =
       suggestions: readonly string[];
       highlighted: number;
       hasContext: boolean;
+      streaming?: boolean;
     }
   | {
       type: 'document-results';

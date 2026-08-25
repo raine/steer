@@ -1,5 +1,12 @@
 import type { ChatMessage } from '../llm/client';
 
+export interface LlmStreamDebug {
+  chunks: number;
+  contentUpdates: number;
+  firstContentMs?: number;
+  lastContentMs?: number;
+}
+
 export interface LlmDebugEntry {
   id: string;
   startedAt: number;
@@ -9,6 +16,7 @@ export interface LlmDebugEntry {
   messages: readonly ChatMessage[];
   response?: string;
   error?: string;
+  stream?: LlmStreamDebug;
 }
 
 export interface LlmDebugResult {
@@ -19,6 +27,7 @@ export interface LlmDebugResult {
   messages: readonly ChatMessage[];
   response?: string;
   error?: string;
+  stream?: LlmStreamDebug;
 }
 
 export class DebugLogStore {

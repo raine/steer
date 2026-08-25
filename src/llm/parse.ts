@@ -49,6 +49,83 @@ function suggestionCandidates(content: string): unknown[] | undefined {
   return listFallback(content);
 }
 
+interface StreamingJsonString {
+  value: string;
+  end: number;
+  complete: boolean;
+}
+
+function streamingJsonString(
+  content: string,
+  start: number,
+): StreamingJsonString | undefined {
+  if (content[start] !== '"') return undefined;
+  let value = '';
+  for (let index = start + 1; index < content.length; index += 1) {
+    const character = content[index];
+    if (character === '"') return { value, end: index + 1, complete: true };
+    if (character !== '\\') {
+      value += character;
+      continue;
+    }
+    const escape = content[index + 1];
+    if (escape === undefined)
+      return { value, end: content.length, complete: false };
+    const escapes: Readonly<Record<string, string>> = {
+      '"': '"',
+      '\\': '\\',
+      '/': '/',
+      b: '\b',
+      f: '\f',
+      n: '\n',
+      r: '\r',
+      t: '\t',
+    };
+    if (escape in escapes) {
+      value += escapes[escape];
+      index += 1;
+      continue;
+    }
+    if (escape === 'u') {
+      const digits = content.slice(index + 2, index + 6);
+      if (digits.length < 4)
+        return { value, end: content.length, complete: false };
+      if (!/^[\da-f]{4}$/i.test(digits)) return undefined;
+      value += String.fromCharCode(Number.parseInt(digits, 16));
+      index += 5;
+      continue;
+    }
+    return undefined;
+  }
+  return { value, end: content.length, complete: false };
+}
+
+export function parseStreamingSuggestions(
+  content: string,
+  limit: number,
+  preserveWhitespace = false,
+): string[] {
+  const key = /"suggestions"\s*:\s*\[/g.exec(content);
+  if (!key) return [];
+  const suggestions: string[] = [];
+  let cursor = key.index + key[0].length;
+  while (suggestions.length < limit) {
+    while (/\s|,/.test(content[cursor] ?? '')) cursor += 1;
+    if (content[cursor] !== '"') break;
+    const parsed = streamingJsonString(content, cursor);
+    if (!parsed) break;
+    const value = preserveWhitespace
+      ? parsed.value
+      : parsed.complete
+        ? parsed.value.trim()
+        : parsed.value.trimStart();
+    if (value.trim()) suggestions.push(value);
+    if (!parsed.complete) break;
+    cursor = parsed.end;
+  }
+  return suggestions;
+}
+
 export function parseSuggestions(
   content: string,
   original: string,

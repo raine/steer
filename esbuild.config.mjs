@@ -9,6 +9,8 @@ const context = await esbuild.context({
     'obsidian',
     'electron',
     'node:fs/promises',
+    'node:http',
+    'node:https',
     'node:path',
     '@codemirror/state',
     '@codemirror/view',

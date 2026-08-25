@@ -299,6 +299,8 @@ function statusMessage(state: PopoverState): string {
           : state.refinement
             ? `Generating ${state.refinement.name.toLowerCase()} alternatives...`
             : 'Generating suggestions...';
+  if (state.type === 'results' && state.streaming)
+    return 'Generating more continuations...';
   if (state.type === 'error') return state.error.message;
   return '';
 }

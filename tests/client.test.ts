@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LlmDebugResult } from '../src/debug/log-store';
-import { OpenAICompatibleClient, type LlmTransport } from '../src/llm/client';
+import {
+  OpenAICompatibleClient,
+  type LlmStreamingTransport,
+  type LlmTransport,
+} from '../src/llm/client';
 import { AssistantFailure } from '../src/llm/errors';
 
 const settings = {
@@ -33,6 +37,38 @@ describe('OpenAICompatibleClient', () => {
       model: 'test-model',
       messages,
       reasoning_effort: 'high',
+    });
+  });
+
+  it('streams content deltas as they arrive', async () => {
+    const stream = vi.fn<LlmStreamingTransport>((request, onChunk) => {
+      onChunk(
+        'data: {"choices":[{"delta":{"content":"{\\"suggestions\\":[\\"one"}}]}\n\n',
+      );
+      onChunk(
+        'data: {"choices":[{"delta":{"content":" two\\",\\"two\\"]}"}}]}\n\n',
+      );
+      onChunk('data: [DONE]\n\n');
+      return Promise.resolve({ status: 200, body: '' });
+    });
+    const updates: string[] = [];
+    const client = new OpenAICompatibleClient(
+      settings,
+      vi.fn<LlmTransport>(),
+      30_000,
+      undefined,
+      stream,
+    );
+
+    await expect(
+      client.completeStreaming(messages, (content) => updates.push(content)),
+    ).resolves.toBe('{"suggestions":["one two","two"]}');
+    expect(updates).toEqual([
+      '{"suggestions":["one',
+      '{"suggestions":["one two","two"]}',
+    ]);
+    expect(JSON.parse(stream.mock.calls[0]?.[0].body ?? '')).toMatchObject({
+      stream: true,
     });
   });
 

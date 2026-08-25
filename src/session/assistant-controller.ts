@@ -29,7 +29,10 @@ import { OpenAICompatibleClient } from '../llm/client';
 import { requestContinuations } from '../llm/continuations';
 import { toAssistantError } from '../llm/errors';
 import { requestFills } from '../llm/fills';
-import { obsidianTransport } from '../llm/obsidian-transport';
+import {
+  obsidianStreamingTransport,
+  obsidianTransport,
+} from '../llm/obsidian-transport';
 import { requestSuggestions } from '../llm/suggestions';
 import type { PluginSettings, UserAction } from '../types';
 import { AssistantPopover, type PopoverState } from '../ui/popover';
@@ -288,21 +291,62 @@ export class AssistantController {
     );
   }
 
-  private runContinuation(session: SelectionSession): Promise<void> {
-    return this.runRequest(
-      session,
-      'continue',
-      (client, context) =>
-        requestContinuations(client, this.host.settings, session, context),
-      (suggestions, hasContext) => ({
+  private async runContinuation(session: SelectionSession): Promise<void> {
+    const operationId = this.requests.next();
+    session.requestId = operationId;
+    const context = this.contexts.get(session.filePath);
+    const hasContext = Boolean(context);
+    if (
+      !this.popover.showForSession({
+        type: 'loading',
+        session,
+        action: 'continue',
+        requestId: operationId,
+        hasContext,
+      })
+    ) {
+      this.editorUnavailable();
+      return;
+    }
+    const showResults = (
+      suggestions: readonly string[],
+      streaming: boolean,
+    ): void => {
+      if (!this.requests.isCurrent(operationId)) return;
+      const current = this.popover.state();
+      const highlighted =
+        current.type === 'results' && current.highlighted < suggestions.length
+          ? current.highlighted
+          : -1;
+      this.popover.showForSession({
         type: 'results',
         session,
         action: 'continue',
         suggestions,
-        highlighted: -1,
+        highlighted,
         hasContext,
-      }),
-    );
+        streaming,
+      });
+    };
+    try {
+      const suggestions = await requestContinuations(
+        this.client(session.filePath),
+        this.host.settings,
+        session,
+        context,
+        (partial) => showResults(partial, true),
+      );
+      showResults(suggestions, false);
+    } catch (error) {
+      if (this.requests.isCurrent(operationId))
+        this.popover.showForSession({
+          type: 'error',
+          session,
+          action: 'continue',
+          error: toAssistantError(error),
+          hasContext,
+        });
+    }
   }
 
   private async runFill(source: SelectionSession | FillSession): Promise<void> {
@@ -434,6 +478,7 @@ export class AssistantController {
       obsidianTransport,
       30_000,
       (result) => this.host.debugLogs.record(result),
+      obsidianStreamingTransport,
     );
   }
 
