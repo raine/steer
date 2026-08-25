@@ -33,6 +33,36 @@ describe('prompt builder', () => {
     expect(prompt.endsWith('Return JSON only.')).toBe(true);
   });
 
+  it('streams partial alternatives as they are generated', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    const completeStreaming = vi.fn(
+      (
+        _messages: readonly ChatMessage[],
+        onContent: (content: string) => void,
+      ) => {
+        onContent('{"suggestions":["first');
+        onContent('{"suggestions":["first option","second');
+        return Promise.resolve(
+          '{"suggestions":["first option","second option"]}',
+        );
+      },
+    );
+    const updates: string[][] = [];
+
+    await requestSuggestions(
+      { completeStreaming } as unknown as OpenAICompatibleClient,
+      settings,
+      {
+        selectedText: 'target',
+        before: 'before ',
+        after: ' after',
+      },
+      (suggestions) => updates.push([...suggestions]),
+    );
+
+    expect(updates).toEqual([['first'], ['first option', 'second']]);
+  });
+
   it('uses configured system, action, and output prompts', async () => {
     const settings = structuredClone(DEFAULT_SETTINGS);
     settings.prompts.system = 'Custom system';

@@ -263,35 +263,54 @@ export class AssistantController {
     const refinementPrompt = refinement
       ? this.host.settings.prompts.refinements[refinement.id]
       : undefined;
-    return this.runRequest(
+    return this.runStreamingSuggestions(
       session,
       action,
-      (client, context) => {
+      (client, context, onUpdate) => {
         const surrounding = getSelectionSurrounding(session.editor, session);
-        return requestSuggestions(client, this.host.settings, {
-          selectedText: session.originalText,
-          ...surrounding,
-          context,
-          action: refinementPrompt
-            ? `${actionPrompt}\n\nREFINEMENT\n${refinementPrompt}`
-            : actionPrompt,
-        });
+        return requestSuggestions(
+          client,
+          this.host.settings,
+          {
+            selectedText: session.originalText,
+            ...surrounding,
+            context,
+            action: refinementPrompt
+              ? `${actionPrompt}\n\nREFINEMENT\n${refinementPrompt}`
+              : actionPrompt,
+          },
+          onUpdate,
+        );
       },
-      (suggestions, hasContext) => ({
-        type: 'results',
-        session,
-        action,
-        refinement,
-        suggestions,
-        highlighted: -1,
-        hasContext,
-      }),
-      undefined,
       refinement,
     );
   }
 
-  private async runContinuation(session: SelectionSession): Promise<void> {
+  private runContinuation(session: SelectionSession): Promise<void> {
+    return this.runStreamingSuggestions(
+      session,
+      'continue',
+      (client, context, onUpdate) =>
+        requestContinuations(
+          client,
+          this.host.settings,
+          session,
+          context,
+          onUpdate,
+        ),
+    );
+  }
+
+  private async runStreamingSuggestions(
+    session: SelectionSession,
+    action: UserAction | 'continue',
+    request: (
+      client: OpenAICompatibleClient,
+      context: string,
+      onUpdate: (suggestions: readonly string[]) => void,
+    ) => Promise<string[]>,
+    refinement?: SuggestionRefinement,
+  ): Promise<void> {
     const operationId = this.requests.next();
     session.requestId = operationId;
     const context = this.contexts.get(session.filePath);
@@ -300,7 +319,8 @@ export class AssistantController {
       !this.popover.showForSession({
         type: 'loading',
         session,
-        action: 'continue',
+        action,
+        refinement,
         requestId: operationId,
         hasContext,
       })
@@ -321,7 +341,8 @@ export class AssistantController {
       this.popover.showForSession({
         type: 'results',
         session,
-        action: 'continue',
+        action,
+        refinement,
         suggestions,
         highlighted,
         hasContext,
@@ -329,10 +350,8 @@ export class AssistantController {
       });
     };
     try {
-      const suggestions = await requestContinuations(
+      const suggestions = await request(
         this.client(session.filePath),
-        this.host.settings,
-        session,
         context,
         (partial) => showResults(partial, true),
       );
@@ -342,7 +361,8 @@ export class AssistantController {
         this.popover.showForSession({
           type: 'error',
           session,
-          action: 'continue',
+          action,
+          refinement,
           error: toAssistantError(error),
           hasContext,
         });

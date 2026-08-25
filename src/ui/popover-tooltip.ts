@@ -1,6 +1,10 @@
 import type { EditorView, Rect, TooltipView } from '@codemirror/view';
 import { setIcon } from 'obsidian';
-import { CUSTOM_ACTION_ID, SUGGESTION_REFINEMENTS } from '../actions/builtins';
+import {
+  CUSTOM_ACTION_ID,
+  SUGGEST_ALTERNATIVES_ACTION,
+  SUGGESTION_REFINEMENTS,
+} from '../actions/builtins';
 import type { SuggestionRefinement } from '../actions/builtins';
 import type { SelectionSession } from '../editor/selection';
 import type { UserAction } from '../types';
@@ -300,7 +304,11 @@ function statusMessage(state: PopoverState): string {
             ? `Generating ${state.refinement.name.toLowerCase()} alternatives...`
             : 'Generating suggestions...';
   if (state.type === 'results' && state.streaming)
-    return 'Generating more continuations...';
+    return state.action === 'continue'
+      ? 'Generating more continuations...'
+      : state.action.id === SUGGEST_ALTERNATIVES_ACTION.id
+        ? 'Generating more alternatives...'
+        : 'Generating more suggestions...';
   if (state.type === 'error') return state.error.message;
   return '';
 }

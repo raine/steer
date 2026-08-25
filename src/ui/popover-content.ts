@@ -217,7 +217,14 @@ export class PopoverContent {
           cls: 'steer-spinner',
           attr: { 'aria-hidden': 'true' },
         });
-        loading.createSpan({ text: 'Generating more continuations...' });
+        loading.createSpan({
+          text:
+            state.action === 'continue'
+              ? 'Generating more continuations...'
+              : resultAction?.id === SUGGEST_ALTERNATIVES_ACTION.id
+                ? 'Generating more alternatives...'
+                : 'Generating more suggestions...',
+        });
       }
       return;
     }
