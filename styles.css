@@ -61,7 +61,8 @@
   overflow: hidden;
 }
 
-.steer-provider-body > .setting-item {
+.steer-provider-body > .setting-item,
+.steer-provider-authentication > .setting-item {
   background: transparent;
   border: 0;
   border-radius: 0;
