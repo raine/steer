@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'obsidian';
 import {
   applySelectionReplacement,
+  applyStreamingSelectionReplacement,
   captureCursor,
   captureSelection,
 } from '../src/editor/selection';
@@ -113,6 +114,64 @@ describe('guarded selection replacement', () => {
         },
       ],
     });
+  });
+
+  it('streams a growing replacement into the captured cursor range', () => {
+    let document = 'Write here.';
+    const transaction = vi.fn(
+      (spec: {
+        changes: { from: { ch: number }; to: { ch: number }; text: string }[];
+      }) => {
+        const change = spec.changes[0]!;
+        document =
+          document.slice(0, change.from.ch) +
+          change.text +
+          document.slice(change.to.ch);
+      },
+    );
+    const editor = {
+      getCursor: () => ({ line: 0, ch: 5 }),
+      getRange: () => '',
+      getValue: () => document,
+      offsetToPos: (offset: number) => ({ line: 0, ch: offset }),
+      transaction,
+    } as unknown as Editor;
+    const session = captureCursor(editor, 'note.md', 4);
+    const environment = {
+      editor,
+      filePath: 'note.md',
+      requestId: 4,
+    };
+
+    applyStreamingSelectionReplacement(session, '', ' on', environment);
+    applyStreamingSelectionReplacement(session, ' on', ' onward', environment);
+
+    expect(document).toBe('Write onward here.');
+    expect(transaction).toHaveBeenLastCalledWith({
+      changes: [
+        {
+          from: { line: 0, ch: 5 },
+          to: { line: 0, ch: 8 },
+          text: ' onward',
+        },
+      ],
+      selection: { from: { line: 0, ch: 12 } },
+    });
+  });
+
+  it('stops a streaming replacement when the document changes', () => {
+    const { editor, setCurrent, transaction } = editorWithSelection('text');
+    const session = captureCursor(editor, 'note.md', 5);
+    setCurrent('changed');
+
+    expect(() =>
+      applyStreamingSelectionReplacement(session, '', 'more', {
+        editor,
+        filePath: 'note.md',
+        requestId: 5,
+      }),
+    ).toThrow('streaming stopped');
+    expect(transaction).not.toHaveBeenCalled();
   });
 
   it('requires a non-empty selection', () => {

@@ -19,6 +19,7 @@ import {
 import { captureDocumentBody } from '../editor/document-body';
 import {
   applySelectionReplacement,
+  applyStreamingSelectionReplacement,
   captureCursor,
   captureSelection,
   type SelectionEnvironment,
@@ -47,6 +48,7 @@ interface AssistantHost {
 export class AssistantController {
   private readonly requests = new RequestClock();
   private readonly popover: AssistantPopover;
+  private directLoadingRequestId: number | undefined;
 
   constructor(
     private readonly host: AssistantHost,
@@ -138,6 +140,12 @@ export class AssistantController {
 
   continueSentence(editor: Editor, filePath: string): void {
     void this.runContinuation(
+      captureCursor(editor, filePath, this.requests.next()),
+    );
+  }
+
+  continueSentenceDirectly(editor: Editor, filePath: string): void {
+    void this.runDirectContinuation(
       captureCursor(editor, filePath, this.requests.next()),
     );
   }
@@ -299,6 +307,64 @@ export class AssistantController {
           onUpdate,
         ),
     );
+  }
+
+  private async runDirectContinuation(
+    session: SelectionSession,
+  ): Promise<void> {
+    this.popover.close(true);
+    const operationId = this.requests.next();
+    session.requestId = operationId;
+    const context = this.contexts.get(session.filePath);
+    this.directLoadingRequestId = operationId;
+    this.popover.showDirectLoading(session);
+    let inserted = '';
+    let updateError: unknown;
+    const update = (suggestions: readonly string[]): void => {
+      if (
+        !this.requests.isCurrent(operationId) ||
+        updateError !== undefined ||
+        suggestions[0] === undefined
+      )
+        return;
+      try {
+        applyStreamingSelectionReplacement(
+          session,
+          inserted,
+          suggestions[0],
+          this.environment(),
+        );
+        inserted = suggestions[0];
+      } catch (error) {
+        updateError = error;
+        this.clearDirectLoading(operationId);
+        new Notice(toAssistantError(error).message);
+      }
+    };
+    try {
+      const suggestions = await requestContinuations(
+        this.client(session.filePath),
+        this.host.settings,
+        session,
+        context,
+        update,
+        1,
+      );
+      if (!this.requests.isCurrent(operationId) || updateError !== undefined)
+        return;
+      update(suggestions);
+    } catch (error) {
+      if (this.requests.isCurrent(operationId) && updateError === undefined)
+        new Notice(toAssistantError(error).message);
+    } finally {
+      this.clearDirectLoading(operationId);
+    }
+  }
+
+  private clearDirectLoading(operationId: number): void {
+    if (this.directLoadingRequestId !== operationId) return;
+    this.directLoadingRequestId = undefined;
+    this.popover.hideDirectLoading();
   }
 
   private async runStreamingSuggestions(

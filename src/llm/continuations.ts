@@ -10,6 +10,7 @@ export async function requestContinuations(
   session: SelectionSession,
   context?: string,
   onUpdate?: (suggestions: readonly string[]) => void,
+  suggestionCount?: number,
 ): Promise<string[]> {
   const surrounding = getSelectionSurrounding(session.editor, session);
   const previous = surrounding.before.at(-1) ?? '';
@@ -25,6 +26,7 @@ export async function requestContinuations(
       ...surrounding,
       context,
       action: settings.prompts.continuation,
+      suggestionCount,
     },
     onUpdate ? (partial) => onUpdate(normalize(partial)) : undefined,
   );

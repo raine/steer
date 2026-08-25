@@ -11,6 +11,7 @@ export interface SuggestionInput {
   context?: string;
   action?: string;
   preserveWhitespace?: boolean;
+  suggestionCount?: number;
 }
 
 export async function requestSuggestions(
@@ -19,6 +20,8 @@ export async function requestSuggestions(
   input: SuggestionInput,
   onUpdate?: (suggestions: readonly string[]) => void,
 ): Promise<string[]> {
+  const suggestionCount =
+    input.suggestionCount ?? settings.defaults.suggestionCount;
   const userPrompt = buildUserPrompt({
     action: input.action ?? settings.prompts.alternatives,
     target: input.selectedText,
@@ -26,7 +29,7 @@ export async function requestSuggestions(
     context: input.context ?? '',
     outputInstructions: renderSuggestionOutputInstructions(
       settings.prompts.suggestionOutput,
-      settings.defaults.suggestionCount,
+      suggestionCount,
     ),
   });
   const messages = [
@@ -37,7 +40,7 @@ export async function requestSuggestions(
     ? await client.completeStreaming(messages, (partialContent) => {
         const suggestions = parseStreamingSuggestions(
           partialContent,
-          settings.defaults.suggestionCount,
+          suggestionCount,
           input.preserveWhitespace,
         );
         if (suggestions.length > 0) onUpdate(suggestions);
@@ -46,7 +49,7 @@ export async function requestSuggestions(
   return parseSuggestions(
     content,
     input.selectedText,
-    settings.defaults.suggestionCount,
+    suggestionCount,
     input.preserveWhitespace,
   );
 }

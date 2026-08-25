@@ -459,6 +459,19 @@
   width: 0.875rem;
 }
 
+.cm-tooltip.steer-direct-cursor-loading {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.steer-direct-cursor-loading .steer-spinner {
+  display: block;
+  height: 0.7rem;
+  width: 0.7rem;
+}
+
 @keyframes steer-spin {
   to {
     transform: rotate(360deg);

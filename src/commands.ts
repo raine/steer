@@ -144,6 +144,16 @@ export class AssistantRuntime {
       },
     });
     this.plugin.addCommand({
+      id: 'continue-sentence-directly',
+      name: 'Continue sentence directly',
+      editorCheckCallback: (checking, editor, view) => {
+        if (!view.file || editor.somethingSelected()) return false;
+        if (!checking)
+          this.assistant.continueSentenceDirectly(editor, view.file.path);
+        return true;
+      },
+    });
+    this.plugin.addCommand({
       id: 'fill-blanks',
       name: 'Fill blanks',
       editorCheckCallback: (checking, editor, view) => {
@@ -204,7 +214,7 @@ export class AssistantRuntime {
         .setIcon('message-square-text')
         .onClick(() => this.assistant.custom(editor, info.file?.path ?? '')),
     );
-    if (!editor.somethingSelected())
+    if (!editor.somethingSelected()) {
       menu.addItem((item) =>
         item
           .setTitle('Continue sentence')
@@ -213,6 +223,18 @@ export class AssistantRuntime {
             this.assistant.continueSentence(editor, info.file?.path ?? ''),
           ),
       );
+      menu.addItem((item) =>
+        item
+          .setTitle('Continue sentence directly')
+          .setIcon('text-cursor-input')
+          .onClick(() =>
+            this.assistant.continueSentenceDirectly(
+              editor,
+              info.file?.path ?? '',
+            ),
+          ),
+      );
+    }
     if (this.assistant.hasBlanks(editor))
       menu.addItem((item) =>
         item

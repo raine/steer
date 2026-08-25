@@ -63,6 +63,29 @@ describe('prompt builder', () => {
     expect(updates).toEqual([['first'], ['first option', 'second']]);
   });
 
+  it('can request a single suggestion independently of the default', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    const complete = vi.fn((_messages: readonly ChatMessage[]) =>
+      Promise.resolve('{"suggestions":["only option"]}'),
+    );
+
+    const suggestions = await requestSuggestions(
+      { complete } as unknown as OpenAICompatibleClient,
+      settings,
+      {
+        selectedText: '',
+        before: 'Start',
+        after: ' end',
+        suggestionCount: 1,
+      },
+    );
+
+    expect(suggestions).toEqual(['only option']);
+    expect(complete.mock.calls[0]?.[0]?.[1]?.content).toContain(
+      'Return up to 1 distinct alternatives as strings.',
+    );
+  });
+
   it('uses configured system, action, and output prompts', async () => {
     const settings = structuredClone(DEFAULT_SETTINGS);
     settings.prompts.system = 'Custom system';

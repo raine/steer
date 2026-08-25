@@ -6,8 +6,8 @@ The point is not to have AI write everything for you. With Steer, you decide
 where you need help, what to ask for, and what goes into your note. Use it to
 get ideas, explore different directions, or polish what you already have.
 
-Select a passage, leave a blank, or continue a sentence. Suggestions appear as
-previews you can accept or dismiss.
+Select a passage, leave a blank, or continue a sentence. Review suggestions
+before applying them, or stream a single continuation directly into the note.
 
 <a href="meta/steer-light-20260822131023.webp">
   <picture>
@@ -22,13 +22,14 @@ previews you can accept or dismiss.
 - Generate alternatives for selected text and refine them by tone, length, or
   instruction.
 - Apply free-text instructions to selections or complete notes.
-- Continue a sentence from the cursor.
+- Continue a sentence from the cursor with previews or direct streaming.
 - Fill `???` and `{{described blanks}}` from surrounding context.
 - Add context and model settings to individual notes.
 - Connect multiple OpenAI-compatible providers, including local endpoints.
 - Hand off writing tasks and context from an agent to Obsidian with the included
   skill.
-- Preview every change before it reaches the note.
+- Preview rewrites, fills, and optional sentence continuations before applying
+  them.
 
 Requires Obsidian 1.12.2 or later.
 
@@ -106,9 +107,9 @@ line diff and waits for you to click **Apply**.
 
 ## Continue a sentence
 
-Place the cursor where the sentence should continue and run **Continue
-sentence**. Steer offers several continuations, and choosing one inserts it at
-the cursor.
+Place the cursor where the sentence should continue. Run **Continue sentence**
+to choose from several streamed options. Run **Continue sentence directly** to
+generate one continuation and stream it into the editor as it is written.
 
 ## Fill blanks
 
@@ -177,14 +178,15 @@ This feature requires Obsidian Desktop with its CLI installed.
 Assign hotkeys in **Settings → Hotkeys**. Steer does not assign any by default.
 `Mod+Shift+Space` is a useful binding for **Open assistant**.
 
-| Command                  | What it does                                             |
-| ------------------------ | -------------------------------------------------------- |
-| **Open assistant**       | Opens the action list for selected text                  |
-| **Suggest alternatives** | Immediately requests alternatives for selected text      |
-| **Custom instruction**   | Follows an instruction for a selection or the whole note |
-| **Continue sentence**    | Suggests text at the cursor                              |
-| **Fill blanks**          | Fills `???` and `{{...}}` markers                        |
-| **Steer**                | Opens the context view for the active note               |
+| Command                        | What it does                                             |
+| ------------------------------ | -------------------------------------------------------- |
+| **Open assistant**             | Opens the action list for selected text                  |
+| **Suggest alternatives**       | Immediately requests alternatives for selected text      |
+| **Custom instruction**         | Follows an instruction for a selection or the whole note |
+| **Continue sentence**          | Suggests text at the cursor                              |
+| **Continue sentence directly** | Streams one continuation into the editor                 |
+| **Fill blanks**                | Fills `???` and `{{...}}` markers                        |
+| **Steer**                      | Opens the context view for the active note               |
 
 ## Keyboard
 

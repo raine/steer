@@ -102,8 +102,11 @@ export class AssistantPopover {
   private readonly views = new Set<EditorView>();
   private currentView: EditorView | null = null;
   private lastFocusedView: EditorView | null = null;
+  private directLoadingView: EditorView | null = null;
   private readonly setState = StateEffect.define<PopoverState>();
+  private readonly setDirectLoading = StateEffect.define<number | null>();
   private readonly field: StateField<PopoverState>;
+  private readonly directLoadingField: StateField<number | null>;
   private readonly content: PopoverContent;
   private readonly chipTooltipFactory = (view: EditorView): TooltipView =>
     this.createPopoverTooltip(view);
@@ -129,6 +132,22 @@ export class AssistantPopover {
       provide: (field) =>
         showTooltip.from(field, (state) => this.tooltip(state)),
     });
+    this.directLoadingField = StateField.define<number | null>({
+      create: () => null,
+      update: (value, transaction) => {
+        let next =
+          value === null || !transaction.docChanged
+            ? value
+            : transaction.changes.mapPos(value, 1);
+        for (const effect of transaction.effects)
+          if (effect.is(this.setDirectLoading)) next = effect.value;
+        return next;
+      },
+      provide: (field) =>
+        showTooltip.from(field, (position) =>
+          position === null ? null : this.directLoadingTooltip(position),
+        ),
+    });
   }
 
   extension(): Extension {
@@ -143,6 +162,7 @@ export class AssistantPopover {
         this.currentView = null;
         this.callbacks.closed();
       }
+      if (this.directLoadingView === view) this.directLoadingView = null;
     };
     const selectionChanged = (
       view: EditorView,
@@ -185,6 +205,7 @@ export class AssistantPopover {
       this.callbacks.selectionStable(view);
     return [
       this.field,
+      this.directLoadingField,
       ViewPlugin.fromClass(
         class {
           private timer: ReturnType<typeof setTimeout> | undefined;
@@ -274,6 +295,34 @@ export class AssistantPopover {
     if (focusEditor) view.focus();
   }
 
+  showDirectLoading(session: SelectionSession): void {
+    const document = session.editor.getValue();
+    const view =
+      (this.lastFocusedView?.state.doc.toString() === document
+        ? this.lastFocusedView
+        : undefined) ??
+      [...this.views].find(
+        (candidate) => candidate.state.doc.toString() === document,
+      );
+    if (!view) return;
+    if (this.directLoadingView && this.directLoadingView !== view)
+      this.directLoadingView.dispatch({
+        effects: this.setDirectLoading.of(null),
+      });
+    this.directLoadingView = view;
+    view.dispatch({
+      effects: this.setDirectLoading.of(session.editor.posToOffset(session.to)),
+    });
+  }
+
+  hideDirectLoading(): void {
+    if (!this.directLoadingView) return;
+    this.directLoadingView.dispatch({
+      effects: this.setDirectLoading.of(null),
+    });
+    this.directLoadingView = null;
+  }
+
   state(): PopoverState {
     return this.currentView
       ? this.stateFor(this.currentView)
@@ -309,6 +358,20 @@ export class AssistantPopover {
         state.type === 'chip'
           ? this.chipTooltipFactory
           : this.dialogTooltipFactory,
+    };
+  }
+
+  private directLoadingTooltip(position: number): Tooltip {
+    return {
+      pos: position,
+      create: () => {
+        const dom = document.createElement('div');
+        dom.className = 'steer-direct-cursor-loading';
+        dom.setAttribute('aria-label', 'Steer is generating a continuation');
+        const spinner = dom.createSpan({ cls: 'steer-spinner' });
+        spinner.setAttribute('aria-hidden', 'true');
+        return { dom, offset: { x: 4, y: 4 } };
+      },
     };
   }
 
