@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { horizontalShift } from '../src/ui/position';
+import { horizontalShift, rangeAnchor } from '../src/ui/position';
+
+describe('rangeAnchor', () => {
+  it('spans the selected lines while keeping the end position horizontally', () => {
+    expect(
+      rangeAnchor(
+        { left: 100, right: 101, top: 20, bottom: 40 },
+        { left: 300, right: 301, top: 60, bottom: 80 },
+      ),
+    ).toEqual({ left: 300, right: 301, top: 20, bottom: 80 });
+  });
+});
 
 describe('horizontalShift', () => {
   const container = { left: 100, right: 900 };

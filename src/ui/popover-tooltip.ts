@@ -9,7 +9,7 @@ import type { SuggestionRefinement } from '../actions/builtins';
 import type { SelectionSession } from '../editor/selection';
 import type { UserAction } from '../types';
 import type { PopoverState } from './popover';
-import { horizontalShift } from './position';
+import { horizontalShift, rangeAnchor } from './position';
 
 type DialogState = Exclude<PopoverState, { type: 'closed' | 'chip' }>;
 
@@ -320,8 +320,16 @@ function tooltipCoords(
 ): Rect {
   const visible = view.scrollDOM.getBoundingClientRect();
   if (state.type === 'chip') {
-    const safePos = Math.min(Math.max(0, pos), view.state.doc.length);
-    return view.coordsAtPos(safePos) ?? visibleAnchor(view, visible, false);
+    const from = state.session.editor.posToOffset(state.session.from);
+    const to = state.session.editor.posToOffset(state.session.to);
+    const start = view.coordsAtPos(
+      Math.min(Math.max(0, from), view.state.doc.length),
+    );
+    const end = view.coordsAtPos(
+      Math.min(Math.max(0, to), view.state.doc.length),
+    );
+    if (start && end) return rangeAnchor(start, end);
+    return visibleAnchor(view, visible, false);
   }
   if (view.dom.clientWidth > 600) {
     const safePos = Math.min(Math.max(0, pos), view.state.doc.length);
