@@ -43,7 +43,7 @@ containing:
   "version": 1,
   "path": "Messages/Feature announcement.md",
   "content": "# Feature announcement\n\n",
-  "context": "Facts, decisions, audience, tone, and constraints for the writing task."
+  "context": "The release promotes a tested immutable snapshot without rebuilding images. Publishing creates the named Helm chart, Git tag, GitHub Release, and changelog notes."
 }
 ```
 
@@ -53,17 +53,23 @@ containing:
 - Include at least one of `content` or `context`.
 - For an existing note, omit `content`. The command never overwrites a note.
 - An empty `context` clears context from an existing note.
-- Build `context` as a comprehensive, self-contained briefing. Include the
-  relevant facts, decisions, rationale, implementation details, tradeoffs,
-  current status, unresolved questions, audience information, terminology,
-  useful links, and important wording from the discussion.
-- When the user supplies a writing request, prioritize the information needed to
-  fulfill it. When no writing request is supplied, preserve broad context so the
-  user can write any reasonable follow-up message without returning to the
-  original conversation.
-- Synthesize the discussion instead of copying a raw transcript. Exclude
+- `context` contains reference material about the subject being written about.
+  Include relevant facts, decisions, rationale, implementation details,
+  tradeoffs, current status, unresolved questions, terminology, and useful
+  links.
+- Never put writing instructions in `context`. Exclude the requested document
+  type, audience, tone, style, length, structure, emphasis, ordering,
+  formatting, calls to action, and instructions such as what to lead with,
+  mention, avoid, preserve, or clarify.
+- Keep factual wording requirements only as subject facts. For example, record
+  "10 of 17 stable team agents have migrated" without adding an instruction to
+  use that sentence as the headline.
+- When the user supplies a writing request, use it only to decide which subject
+  facts are relevant. Do not copy or paraphrase the request itself into
+  `context`.
+- Synthesize the subject matter instead of copying a raw transcript. Exclude
   thinking traces, repetitive exchanges, secrets, irrelevant tool output, and
-  details that cannot affect the writing.
+  details unrelated to the subject.
 
 A safe shell pattern is:
 
@@ -76,7 +82,7 @@ cat >"$request" <<'JSON'
   "version": 1,
   "path": "Messages/Feature announcement.md",
   "content": "# Feature announcement\n\n",
-  "context": "The feature is complete. Explain the user benefit before implementation details."
+  "context": "The feature is complete. It replaces mutable main-snapshot deployment pins with repository-owned named release pins."
 }
 JSON
 obsidian vault="$vault" steer:handoff request="$request"
